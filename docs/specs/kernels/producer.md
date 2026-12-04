@@ -7,10 +7,10 @@ applies-to:
 ---
 ## What
 
-ONE LAUNCH (`produce_forward`, `csrc/fsla/src/produce/produce.cu`), compiled from the layer's declared `Routing` so every
-width, kind and offset is a run-time field. <a id="aligned"></a>IT WRITES THE ALIGNED TOPOLOGY ([two topologies](../state/format.md#two-topologies)): a level of
-any logical width from 1 to 256 is projected and solved at that width (`solve.cuh`'s `pad` sets its columns from there to
-the width class, so no threshold counts them and no exponent sums them, and each solves to a zero digit) and written at
+ONE LAUNCH (`fsla.ops.produce.launch`), compiled from the layer's declared `Routing` so every width, kind and offset is a
+run-time field. <a id="aligned"></a>IT WRITES THE ALIGNED TOPOLOGY ([two topologies](../state/format.md#two-topologies)): a level of
+any logical width from 1 to 256 is projected and solved at that width (the solve pads its columns from there to the width
+class, so no threshold counts them and no exponent sums them, and each solves to a zero digit) and written at
 its aligned width, its width class -- every 16-digit block and every mask column of it; the density counts the live digits over the
 aligned width (a level with no mask is its logical width's digits live of it) and the family is one instantiation a (lo plane, CTAs an SM) pair. Its CTA is a
 sequence's 128-token tile and a write head: two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of
@@ -32,9 +32,8 @@ measurement showing the producer binding the step.
 
 - THE SOLVE'S PASSES ON A CARD. The floor (`measure/floors/produce_work.py`) prices the solve's issue from the passes its host
   model (`measure/floors/produce_solve.py`: the jump in numpy, each warp its slowest row's passes) gives on the floor cell's
-  logits as the host draws them; the device's check of each row's pass against the solve body on the device's draw
-  (`tests/unit/test_produce_solve_device.py`) is owed to an H100: `bazel test //tests:unit_cuda
-  --test_filter=test_produce_solve_device`.
+  logits as the host draws them; the device's check of each row's pass against the solve body on the device's draw is owed
+  to an H100, with the producer's kernel.
 - THE SOLVE'S AND THE EPILOGUE'S OVERLAP, the owner's question. They run alone today (both math warpgroups solve, then store,
   at once, the tensor pipe idle), and the floor declares them serial. An overlapped form fits the registers: the two math
   warpgroups out of phase (FlashAttention 3's ping-pong), one's solve and epilogue under the other's steps, each holding one

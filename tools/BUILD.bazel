@@ -33,13 +33,12 @@ filegroup(
 
 #: THE TOOLS THAT READ COMPILED CODE THROUGH WARPLINE (`tools/checked.py`, the seam): each a run target handed the directory of
 #: warpline's package, its readers, model and flow (`FSLA_WARPLINE_PYTHON`): the register life ranges, the region
-#: ledger, the carry's budget from its SASS, the codegen-equivalence hashes
+#: ledger, the codegen-equivalence hashes
 [checker_run(
     name = name,
     library = "@warpline//:checker",
     tool = "tools/%s.py" % name,
 ) for name in [
-    "budget_sass",
     "life_ranges",
     "region_ledger",
     "sass_bodies",

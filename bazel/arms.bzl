@@ -16,10 +16,11 @@ generated block, `bazel/arm_rows.py`, held to the generator's output by a test) 
   arm's template arguments, and the declarations of `declarations` for the arms they select, on each architecture the build carries
   (docs/guides/build-graph.md#declarations).
 
-A family with no rows makes no unit and a selection naming none.
+A family with no rows makes no unit and a selection naming none. A family whose kernel is not built (`built = False`) keeps its rows
+and its table, and makes no unit, no declarations and a selection naming none.
 
 `ARM_FAMILIES` is the registry of the families a build ships: its tables, its gates and its census
-parameters are made for each of them, and a family joins by being named there.
+parameters are made for each of them, and a family joins by being named there once its kernel is built.
 """
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
@@ -29,15 +30,16 @@ load(":cuda.bzl", "CudaUnitInfo", "cuda_unit", "declaration", "kernel_pattern")
 load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 #: THE FAMILIES A BUILD SHIPS, each `arm_family`'d in `csrc/fsla/BUILD.bazel` with its declaration beside its kernel
-#: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other
-ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra", "produce", "readout"]
+#: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other. None is built: every family of
+#: `CONTRACT_FAMILIES` is `arm_family`'d with `built = False`
+ARM_FAMILIES = []
 
-#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`, each with the kernel registries whose descriptors its matcher
+#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, each with the kernel registries whose descriptors its matcher
 #: reads (`hardware/kernels/<kernel>`, docs/specs/interface/descriptors.md: a family of an op's kernels reads the op's, the producer
 #: its forward profile's and its backward profile's): `arms_gen` evaluates the matcher over those kernels' contexts
 #: (`//hardware:<kernel>_contexts`) into the family's rows (`//csrc/fsla:<family>_plan`). A family with no
-#: per-arm unit reads them as its rows file (`arms_file`, decode's); a family with per-arm units commits them in its
-#: `arms.bzl` (`arms`), held to them by `//csrc/fsla:<family>_arms` (`bazel/arm_rows.py`, a committed file)
+#: per-arm unit reads them as its rows file (`arms_file`, decode's); a family whose built kernel has per-arm units commits them
+#: in its `arms.bzl` (`arms`), held to them by `//csrc/fsla:<family>_arms` (`bazel/arm_rows.py`, a committed file), built or not
 CONTRACT_FAMILIES = {
     "decode": ["decode"],
     "carry_plan": ["prefill"],
@@ -187,7 +189,7 @@ arm_selection = rule(
         "family": attr.string(mandatory = True),
         "rows": attr.label(mandatory = True, allow_single_file = True, doc = "the family's rows file"),
         "includer": attr.string(mandatory = True, doc = "who includes the header, for its own comment"),
-        "selected": attr.string_list(default = ["all"], doc = "the arms the header names: every row of the rows file (`all`), which is the arms the build's contract reaches, or a fixed selection of indices (a probe's)"),
+        "selected": attr.string_list(default = ["all"], doc = "the arms the header names: every row of the rows file (`all`), which is the arms the build's contract reaches, none (`[]`: a family whose kernel is not built), or a fixed selection of indices (a probe's)"),
         "dir": attr.string(default = "generated", doc = "the directory the header is written to, in the package"),
     },
     doc = "The selection header of one arm family for one build: the arms it carries, and the arm set the host dispatches over.",
@@ -241,7 +243,7 @@ def _arm_source(name, i, row, arm_header, define, selection_header):
         ),
     )
 
-def arm_family(name, key, includer, built_archs, arms = None, domains = None, arms_file = None, unit = None, kernel = None, declarations = [], stamped_declarations = [], eight_warps_declarations = [], spellings = {}):
+def arm_family(name, key, includer, built_archs, arms = None, domains = None, arms_file = None, unit = None, kernel = None, declarations = [], stamped_declarations = [], eight_warps_declarations = [], spellings = {}, built = True):
     """One kernel's arm family: its selection header, its Python table and, when `unit` is given, one translation unit
     per arm and built architecture.
 
@@ -264,7 +266,11 @@ def arm_family(name, key, includer, built_archs, arms = None, domains = None, ar
       eight_warps_declarations: the decode eight-warps build's (`--//:decode_eight_warps`, measurement-only), the same way, beneath the stamped variant's where both are on.
       spellings: `{field: [spelling of value 0, of value 1, ...]}` for each key field whose template argument is a type (`float`, `__nv_bfloat16`), a code in
         the key: the arm's pattern spells that argument as the type its value indexes, and the host maps the code back to the type in the arm's body.
+      built: False for a family whose kernel is not built: its rows and its table stand, its selection names no arm, and it takes no
+        `unit`, `kernel` or declarations.
     """
+    if not built and (unit != None or kernel != None or declarations or stamped_declarations or eight_warps_declarations):
+        fail("%s: a family whose kernel is not built has no unit, kernel or declarations" % name)
     if (arms == None) == (arms_file == None):
         fail("%s: the arms are literal rows (`arms`, `domains`) or a rows file (`arms_file`), one of them" % name)
     if arms_file != None and unit != None:
@@ -285,7 +291,7 @@ def arm_family(name, key, includer, built_archs, arms = None, domains = None, ar
         rows = ":" + name + "_rows"
     else:
         rows = arms_file
-    arm_selection(name = name + "_selection", family = name, rows = rows, includer = includer)
+    arm_selection(name = name + "_selection", family = name, rows = rows, includer = includer, selected = ["all"] if built else [])
     arm_table(name = name + "_table", family = name, rows = rows)
     if kernel:
         arm_declarations(

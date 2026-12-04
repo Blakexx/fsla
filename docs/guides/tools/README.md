@@ -42,7 +42,6 @@ is its target's ([`measurement.md`](../measurement.md#instruments)).
 | tool | what it is | called by | writes |
 |---|---|---|---|
 | [`life_ranges.py`](life_ranges.md) | peak LIVE registers per source region, beside ptxas's allocation: warpline's pressure, this tree's regions | a person | `--json` |
-| `budget_sass.py` | the carry's budget file (`tools/budgets/carry.json`) from a built library's SASS: each arm's instructions by component and class, by the region ledger's attribution; the file's prose is kept | a person, after a carry change (`tests/unit/test_budget_sass.py` holds its names) | `--out` |
 | `region_ledger.py` | executed instructions and stall samples per COMPONENT, against the kernel's budget file: warpline reads the dump, this tree attributes it | a person, attributing a phase | `--json` |
 | [`budgets.md`](../budgets.md) | the budget's method: an instruction budget by class, per MMA; a kernel's budget file is `tools/budgets/<kernel>.json` | `region_ledger.py` | — |
 | [`bank_model.py`](../bank-conflicts.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |

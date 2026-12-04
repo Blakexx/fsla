@@ -148,8 +148,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   device stamp (`tools/csrc_stamp.py` over every file under `csrc/fsla/src` but its markdown and its directories' BUILD files). Only `build_stamp.cu`'s unit reads the stamp
   and depends on it (`stamp_unit`): a digest of every source, as any unit's input it would recompile every unit on
   any edit.
-- THE UNIT LIST: every `.cu` under `csrc/fsla/src` is a hand unit, each directory's own target (`//csrc/fsla/src/carry:units`, the dispatch unit of its
-  family), the runtime's among them (`csrc/fsla/units.bzl`'s `RUNTIME_UNITS`, `//csrc/fsla/src/common:runtime` and `//csrc/fsla/src/common/plan:runtime`, held to
+- THE UNIT LIST: every `.cu` under `csrc/fsla/src` is a hand unit, each directory's own target (`//csrc/fsla/src/common:units`; a built
+  family's dispatch unit its directory's `:units`), the runtime's among them (`csrc/fsla/units.bzl`'s `RUNTIME_UNITS`, `//csrc/fsla/src/common:runtime` and `//csrc/fsla/src/common/plan:runtime`, held to
   `tools/kernels.py`'s `runtime_units` by `tests/unit/test_units_list.py`, as `HAND_UNITS`, which names each unit's SASS target, is held to the sources); a family's arm
   units are the next section's.
 - <a id="arms"></a>A KERNEL'S ARMS are Bazel targets declared in Starlark: `csrc/fsla/src/<kernel>/arms.bzl` holds the arm
@@ -163,8 +163,11 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   block (`bazel/arm_rows.py`, a row a line named by its key, and each field's domain), `//csrc/fsla:<family>_arms` failing when they differ
   -- an arm added or missing, named -- and `bazel run //csrc/fsla:<family>_arms_update` writing them ([below](#committed-files)). A load-time
   derivation (a module extension running the generator) would need the matcher compiled outside the graph by the machine's compiler, or a
-  second copy of it in Starlark: the committed copy keeps one matcher, compiled by the pinned toolchain. A key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to; a kernel
-  not built on this line declares no family. `bazel/arms.bzl`'s `arm_family` reads
+  second copy of it in Starlark: the committed copy keeps one matcher, compiled by the pinned toolchain. A key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to. <a id="not-built"></a>A FAMILY WHOSE KERNEL IS
+  NOT BUILT is `arm_family`'d with `built = False`: its rows, its table and its rows check (`//csrc/fsla:<family>_arms`) stand, its
+  selection header names no arm, and it has no unit, no kernel pattern and no declaration; its directory holds its `arms.bzl`
+  alone (`csrc/fsla/src.bzl`'s `HEADER_DIRS` does not name it), and its op refuses by name (`fsla.ops._ext.not_built`).
+  `bazel/arms.bzl`'s `arm_family` reads
   that one list and makes the family's pieces (the selection header, table and declarations written by `bazel/arm_emit.py` over the rows file): one unit per arm and built architecture (`<family>_arm_<i>_sm_<arch>`, from
   a generated source that defines the arm under its own selection guard) when the family has per-arm units; the selection
   header of the build (`<family>_selection.inc`: every row of the list, which is the arms the build's contract reaches); and the Python table (`<family>_arms.py`: the key and the rows) that the record, the arm gate and
@@ -173,8 +176,9 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   declaration is refused at analysis, naming the field: a row of the wrong width, a value outside its domain, a duplicate,
   or rows out of canonical order (an arm's index is what the header and the unit names say, so it is the
   declaration's, not where a row was typed). `tests/BUILD.bazel`'s `fixture` family exercises the macro on three rows,
-  `tests/unit/test_arm_family.py` reading what it made. `ARM_FAMILIES` is the one list of shipped families: the build's parameters, record and
-  gates are made for each name in it, so a family joins by being named there and declared beside its kernel.
+  `tests/unit/test_arm_family.py` reading what it made. `ARM_FAMILIES` is the one list of shipped families (empty: no kernel is built): the build's
+  parameters, record and gates are made for each name in it, so a family joins by being named there and declared beside its
+  kernel with `built` left true.
 - `--threads` IS THE UNIT'S ARCHITECTURE COUNT (`bazel/cuda.bzl`): nvcc runs one cicc a `-gencode` target, so more buys
   nothing; it is the build's and never the machine's, so no compile is keyed by a machine. The machine's
   `host.nvcc_threads` is read only for an older commit a bundle builds by its own pins; a compile's CPUs are its
@@ -322,9 +326,10 @@ its lints among it, and `bazel/` holds only the graph's own machinery:
 - the root package: the build's parameters, the extension, the
   repo-wide checks and the gate;
 - `csrc/fsla`: the kernel tree's units and its own lints, the include roots and the arm families; each directory of `csrc/fsla/src`
-  (`carry`, `carry_plan`, `common`, `common/atoms`, `common/plan`, `decode`, `intra`, `produce`) has a BUILD file of its own
+  (`carry`, `carry_plan`, `common`, `common/atoms`, `common/plan`, `decode`, `intra`, `produce`, `readout`) has a BUILD file of its own
   (`csrc/fsla/src.bzl`): its files as targets (`:sources`, `:headers`), its hand units (`:units`, `:runtime`, `:stamp_unit`) and a self-check
-  unit for each of its headers, so a test names the directory it reads (`//csrc/fsla/src/carry:sources`) and an edit reruns only the tests that read it;
+  unit for each of its headers (a directory of `HEADER_DIRS`; a family whose kernel is not built holds its `arms.bzl` alone), so a test
+  names the directory it reads (`//csrc/fsla/src/common:sources`) and an edit reruns only the tests that read it;
   the device stamp digests the directories' sources, never their BUILD files; `csrc/third_party`: the vendored trees;
 - `tools`: the pins and records the graph reads, the generators it runs, and each tool's run target; `tools/lint`: the
   linters, the modes a person runs by hand and each linter's self-test;

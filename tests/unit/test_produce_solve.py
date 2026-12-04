@@ -1,13 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PRODUCER'S SOLVE ON THE HOST (measure/floors/produce_solve.py; docs/specs/kernels/producer.md#owed): its
-constants held to solve.cuh's, its quad merge a sort, each row's threshold the exact entmax threshold at every width
-class and both alphas, a warp's passes its slowest row's, the layer's weights its own, and a cell's passes counting
-every warp the launch runs. No GPU: the device's check is tests/unit/test_produce_solve_device.py."""
+"""THE PRODUCER'S SOLVE ON THE HOST (measure/floors/produce_solve.py; docs/specs/kernels/producer.md#owed): its quad merge a
+sort, each row's threshold the exact entmax threshold at every width class and both alphas, a warp's passes its slowest
+row's, the layer's weights its own, and a cell's passes counting every warp the launch runs. No GPU. The producer's kernel
+is not built, so no kernel header binds the model's constants."""
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -23,25 +22,7 @@ import produce_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
 
-from tests.unit.test_produce_plan_facts import _constant  # noqa: E402
-
 PERF_CELL = "layer-alt-entmax1.5-256x256-T65536-h4"
-
-
-def _float(header: str, name: str) -> float:
-    found = re.search(rf"\b{name}\s*=\s*([-0-9.e]+)f;", (ROOT / "csrc" / "fsla" / "src" / header).read_text())
-    assert found, f"{header} defines {name}"
-    return float(found.group(1))
-
-
-def test_its_constants_are_the_kernels():
-    assert _constant("produce/solve.cuh", "kCap") == produce_solve.CAP
-    assert _constant("produce/solve.cuh", "kBins") == produce_solve.BINS
-    assert _constant("produce/produce.cuh", "kGroupTokens") == produce_solve.GROUP_TOKENS
-    assert _constant("produce/produce.cuh", "kTileTokens") == produce_solve.TILE_TOKENS
-    stops = (("kSettle15", produce_solve.SETTLE15), ("kSettle2", produce_solve.SETTLE2), ("kPad", produce_solve.PAD))
-    for name, value in stops:
-        assert np.float32(_float("produce/solve.cuh", name)) == value, name
 
 
 def test_the_quad_merge_is_a_sort():

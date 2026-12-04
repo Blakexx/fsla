@@ -1,7 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PLANNING LAUNCH, its Python face (csrc/fsla/src/carry_plan/carry_plan.cu,
-docs/specs/kernels/planning-launch.md).
+"""THE CARRY'S PLANNING LAUNCH, its Python face (docs/specs/kernels/planning-launch.md).
 
 :func:`plan_carry` runs the planning launch over a call -- one grid: its first CTA builds the call's cell from the density and
 runs the carve's search (the work function's, ``csrc/fsla/src/common/plan/carry_work.h``), writing the PLAN'S RECORD (the box,
@@ -11,6 +10,9 @@ across heads) at the record's tile on that level -- into one uint8 workspace at 
 ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/specs/kernels/planning-launch.md). The carry launches dependent on it
 (programmatic dependent launch) and reads both (:func:`fsla.ops.carry.carry`). :func:`read_plan` is the record as the host
 reads it back, for tests and tools: the host never reads it on a call's path.
+
+THE KERNEL IS NOT BUILT: :func:`plan_carry` and :func:`plan_workspace` refuse every call by name
+(:class:`fsla.ops._ext.KernelNotBuilt`).
 """
 from __future__ import annotations
 
@@ -18,8 +20,8 @@ import struct
 
 import torch
 
-from fsla.ops._ext import extension
-from fsla.routing.masks import PREFILL, Masks
+from fsla.ops._ext import not_built
+from fsla.routing.masks import Masks
 
 __all__ = ["plan_carry", "plan_workspace", "present_masks", "read_plan"]
 
@@ -34,7 +36,8 @@ _STREAMS = ("tensor", "shared_read", "shared_write", "issue", "l2_shared", "redu
 
 def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, inner: int, dv: int,
                descriptor) -> torch.Tensor:
-    """The workspace the planning launch wrote for ``masks``: uint8 on the density's device, ``carry_plan_bytes`` long, zeroed
+    """The workspace the planning launch wrote for ``masks``: uint8 on the density's device, the layout's bytes long
+    (``csrc/fsla/src/common/plan/carry_plan.h``'s ``carry_plan_layout``), zeroed
     when made (the record's flag words must be zero before a call, and every call leaves them so). ``widths`` are the digits of
     each of the call's levels; ``heads`` is ``(read batch-heads, write batch-heads)``, 1 to 8 read heads a write head;
     ``tokens`` the call's tokens a head; ``inner`` the state's storage-innermost level (0-based); ``dv`` the arm's channel
@@ -44,19 +47,7 @@ def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, 
     ``[1 + G, D]``; the op checks them against all of these. The window is the card's, which the op derives from the density's
     device. ``descriptor`` is the call's (:class:`fsla.ops.descriptor.Descriptor`, the prefill's), whose arm the planning
     launch's matcher picks: its depth must be the density's."""
-    if masks.consumer != PREFILL:
-        raise ValueError(f"the planning launch is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")
-    if not density.is_cuda:
-        raise ValueError("the planning launch runs on a card: the density is on the host")
-    if len(heads) != 2:
-        raise ValueError(f"heads is (read batch-heads, write batch-heads), got {tuple(heads)}")
-    tensors, slots, masked = present_masks(masks)
-    widths = [int(w) for w in widths]
-    heads = [int(h) for h in heads]
-    workspace = plan_workspace(widths, masked, heads, tokens, density.device)
-    extension().carry_plan(tensors, slots, widths, heads, int(tokens), int(inner), int(dv), -1, density, workspace,
-                           list(descriptor.words))
-    return workspace
+    not_built("carry_plan")
 
 
 def present_masks(masks: Masks) -> tuple[list[torch.Tensor], list[int], list[int]]:
@@ -76,14 +67,9 @@ def present_masks(masks: Masks) -> tuple[list[torch.Tensor], list[int], list[int
 
 
 def plan_workspace(widths, masked, heads, tokens: int, device) -> torch.Tensor:
-    """The planning launch's workspace for a call's shape: uint8, ``carry_plan_bytes`` long on ``device``, zeroed (the record's
+    """The planning launch's workspace for a call's shape: uint8, the layout's bytes long on ``device``, zeroed (the record's
     flag words are zero before a call, and every call leaves them so)."""
-    size = int(
-        extension().carry_plan_bytes(
-            [int(w) for w in widths], list(masked), [int(h) for h in heads], int(tokens), device.index
-        )
-    )
-    return torch.zeros(size, dtype=torch.uint8, device=device)
+    not_built("carry_plan")
 
 
 def read_plan(workspace: torch.Tensor) -> dict:

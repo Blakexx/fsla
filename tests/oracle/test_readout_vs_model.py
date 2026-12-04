@@ -22,7 +22,10 @@ from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of
 from tests.descriptors import call_descriptor
 
-pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
+pytestmark = [
+    pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required"),
+    pytest.mark.requires_kernel("readout"),
+]
 
 CELLS = carry_cells(tier="oracle")
 IDS = [cell.name for cell in CELLS]

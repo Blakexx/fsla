@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL'S READOUT, as a caller reaches it (csrc/fsla/src/readout/readout.cu, docs/specs/kernels/intra.md#readout): the
+"""THE PREFILL'S READOUT, as a caller reaches it (docs/specs/kernels/intra.md#readout): the
 call's last launch, after the intra on the same stream, from the planes the carry and the intra reduced into to the op's
 ``y``.
 
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import extension
+from fsla.ops._ext import not_built
 from fsla.ops.constants import READOUT_EPS
 
 __all__ = ["arms", "model", "reader_factor", "readout"]
@@ -27,7 +27,7 @@ def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor, descr
     reader factor, and ``routes``' read scales (fp32 ``[B, H, T]`` a level), after the stream's last launch, the arm the
     readout's matcher picks from ``descriptor`` (the call's, :class:`fsla.ops.descriptor.Descriptor`). It makes no tensor:
     the prefill's passes hold no operation between their launches (docs/specs/measurement/stamps.md)."""
-    extension().readout(num, den, list(routes.scales("read")), READOUT_EPS, y, list(descriptor.words))
+    not_built("readout")
 
 
 def model(num: torch.Tensor, den: torch.Tensor, routes) -> torch.Tensor:
@@ -50,5 +50,5 @@ def reader_factor(routes) -> torch.Tensor:
 
 
 def arms() -> list[list[int]]:
-    """The arms this binary carries, the family's rows ``(levels)``."""
-    return [list(row) for row in extension().fsla_readout_arms()]
+    """The arms this binary carries, the family's rows ``(levels)``: none, its kernel is not built."""
+    return []

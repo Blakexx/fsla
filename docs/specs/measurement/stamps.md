@@ -3,7 +3,6 @@ id: measurement/stamps
 spec: A library kernel carries warpline's stamps only in the stamped variant, a build switch; the shipped build has none.
 applies-to:
   - "csrc/fsla/src/common/stamp_rows.cuh"
-  - "csrc/fsla/src/*/*_stamps.cuh"
   - "bazel/clock_gate.py"
 ---
 ## What
@@ -65,15 +64,15 @@ A kernel at its register cap keeps its cursor out of the peak: `cursor.park(slot
 (warpline's, its stamping guide's park and resume; the slot a warp's own 16 bytes in shared memory the stamped variant alone carries, in a tile's
 slack so its tiles and rings are the shipped build's). The carry stamps each warp's role phase (`fold`, `read`, `supply`, after the plan is read) and,
 inside it, its regions, waits and arrivals a window, the cursor parked across the role's body and each group of stamps taking it back and parking it
-again ([carry](../kernels/carry.md#the-stamps)): its sites, names, barriers and roles in `csrc/fsla/src/carry/carry_stamps.cuh`. The producer stamps
+again ([carry](../kernels/carry.md#the-stamps)): its sites, names, barriers and roles in its stamps header. The producer stamps
 each warp's phases (`load`; a job's `window`, `solve`, `epilogue`) and every wait and arrival beside them: a stage's FULL wait
 and EMPTY release by the math warps, the loader's EMPTY wait and the copies it issues (an operation each stage, its landing
 the FULL wait's end), the CTA's two `__syncthreads` and a bias row's rendezvous (each a rendezvous, its end after
-`after_wait`), so the record's waits, arrivals and path are measured, not inferred: its sites, names and barriers in
-`csrc/fsla/src/produce/produce_stamps.cuh`. The intra stamps its roles'
+`after_wait`), so the record's waits, arrivals and path are measured, not inferred: its sites, names and barriers in its
+stamps header. The intra stamps its roles'
 phases and, inside them, its regions (a trip, a consumer's level and value steps, the producer's writer factors: warpline's user
 kinds named `X.begin` and `X.end`), its waits on each barrier, its arrivals and its copies' issues, its row sized for a whole
-window of trips: its sites, names, barriers and operations in `csrc/fsla/src/intra/intra_stamps.cuh`.
+window of trips: its sites, names, barriers and operations in its stamps header.
 
 ## Why
 

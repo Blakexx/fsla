@@ -19,8 +19,6 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/wheels.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "hardware"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_family.py"}
-{"pinned_at": "d12197ade0a8", "reviewed": true, "sha256": "", "target": "tests/unit/test_budget_sass.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools"}
-{"pinned_at": "d12197ade0a8", "reviewed": true, "sha256": "", "target": "tools/budgets/carry.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint"}

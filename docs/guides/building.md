@@ -94,7 +94,8 @@ reaches (`decode_d32_l2`: 2 of the full contract's 16). There is no index into a
   closed-world one, and the gate refuses any other value (its `full_contract` test fails, naming it). There is no configuration in which a narrowed
   contract is the default.
 * **A narrowed binary is SELF-IDENTIFYING and refuses what it lacks.** `fsla.ops.<family>.arms()` (`fsla.ops.decode.arms()`)
-  returns the rows the fatbin actually carries, read off the same list the build compiled from; the run time holds the narrowed contract, so a call outside it
+  returns the rows the fatbin actually carries, read off the same list the build compiled from (none for a family whose kernel
+  is not built); the run time holds the narrowed contract, so a call outside it
   is refused naming `NARROWED contract '<name>'`, never mis-launched.
 * **It is NOT SHIPPABLE, and its record says so.** A narrowed contract carries fewer instantiations than the full one by construction, so its record says
   `iteration: True` and `bazel run //:wheels` refuses it.
@@ -126,7 +127,7 @@ refuses a torch header in a per-arm unit. MEASURED per `cicc` (`--threads=1`, on
 | a bare CUDA unit (one trivial kernel) | 0.9 s | 0.19 GB |
 | the same, plus `torch/extension.h` | 33.7 s | 2.86 GB |
 
-Over a full both-arch build every unit that parses the extension header lands in one narrow band (`decode.cu` 2.81 GB), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
+Over a full both-arch build every unit that parses the extension header lands in one narrow band (2.81 GB, measured on a dispatch unit), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
 `cicc` the server runs at once, and it stops being a function of the arm count. The compile rule declares these peaks
 (`bazel/cuda.bzl`'s `CICC_PEAK_MB`: 3000 MB a cicc of a unit whose deps' include roots hold torch's headers, 400 MB of
 one whose do not), so the server admits no more compiles than its memory holds.
@@ -139,7 +140,8 @@ on the argv and the content of every input the compiler reported reading.
 `csrc/fsla/src/<family>/arms.bzl` declares a family's arms and `bazel/arms.bzl` instantiates them
 ([`build-graph.md#arms`](build-graph.md#arms)); the shipped families are `ARM_FAMILIES` there. The decode's arm is
 `d_v × levels × group`, the planning launch's the call's `levels`; the box's per-level extents, the depth and the widths are runtime addressing. A declaration has
-one list, `<FAMILY>_ARMS`: every declared row is built by a default build and shipped.
+one list, `<FAMILY>_ARMS`: every declared row of a shipped family is built by a default build and shipped, and a family whose
+kernel is not built (`arm_family`'s `built = False`) keeps its rows and builds none.
 
 A binary answers which arms it carries itself (`fsla.ops.decode.arms()`), never the source tree. A launch whose key
 selects an arm the binary does not carry is refused by name.
@@ -252,7 +254,7 @@ version and the toolchain and is no iteration build. It writes
 `dist/fsla-<v>-py3-none-any.whl` and `dist/fsla_cu13-<v>-cp310-abi3-linux_x86_64.whl`, byte-reproducible for a commit
 (fixed member order and timestamps). `bazel run //tools:wheels -- --check dist` installs them into a scratch venv over
 the environment's torch and requires `fsla` alone to refuse naming the extra, and both together to load and name
-their decode arms ([`internals/tools/wheels.md`](tools/wheels.md)).
+the decode kernel's call facts ([`internals/tools/wheels.md`](tools/wheels.md)).
 
 The platform tag is the build host's, `linux_x86_64`: the wheels install on a machine whose glibc is at least the build
 host's. A `manylinux` tag, which PyPI requires, is not claimed.

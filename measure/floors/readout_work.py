@@ -19,10 +19,8 @@ import re
 #: a bf16's, an fp32's bytes
 BF16 = 2
 FP32 = 4
-#: FIXED by readout_kernel.cuh: a CTA's threads, its tile's tokens, a thread's channels a step
-THREADS = 256
+#: FIXED by the readout's form (docs/specs/kernels/intra.md#readout): its tile's tokens
 TILE_TOKENS = 64
-STEP_CHANNELS = 8
 #: FIXED by the state format (fsla._state.stored_width): the stored width's group
 CHANNEL_GROUP = 32
 #: the kernel's law (readout.cu): a call's levels

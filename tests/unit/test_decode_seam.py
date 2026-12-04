@@ -1,10 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DECODE OP'S SEAM, WITHOUT A DEVICE (fsla/ops/decode.py's ``step``, csrc/fsla/src/decode/decode.cu's entry,
+"""THE DECODE OP'S SEAM, WITHOUT A DEVICE (fsla/ops/decode.py's ``step``, the extension's decode entry,
 docs/specs/kernels/decode.md): the step hands the extension the bundle's own tile-major rows and head-major scales, in
 the shape the entry's ``rows_of`` and ``scale_of`` admit, and reads the entry's ``[B H, d_v]`` output as
 ``[B, 1, H, d_v]``, query head ``h`` of sequence ``b`` from the entry's row ``b H + h``. The extension is a recorder
-here, so a shape the op misreads fails on the host, before a card runs.
+here, so a shape the op misreads fails on the host, before a card runs. Owed while the decode kernel is not built: the step
+refuses by name before it reaches the entry.
 
 Symbols: ``B`` sequences, ``H_w`` write heads, ``G`` read heads a write head, ``H = H_w G`` query heads, ``d_v`` channels.
 """
@@ -33,6 +34,7 @@ class _Entry:
         return torch.arange(self.rows * self.d_v, dtype=torch.float32).view(self.rows, self.d_v)
 
 
+@pytest.mark.requires_kernel("decode")
 @pytest.mark.parametrize("widths, G", [((16, 32), 1), ((64, 256), 2), ((256, 256), 4)])
 def test_the_step_hands_the_entry_the_tile_major_rows_and_reads_its_output_by_query_head(monkeypatch, widths, G):
     routing = fsla.Routing(topology=widths, write=(fsla.entmax(1.5), fsla.softmax()),
@@ -47,7 +49,7 @@ def test_the_step_hands_the_entry_the_tile_major_rows_and_reads_its_output_by_qu
     assert G * H_w == H and H != 1, "the case tells the query heads from the write heads"
 
     entry = _Entry(B * H, d_v)
-    monkeypatch.setattr(bodies, "extension", lambda: entry)
+    monkeypatch.setattr(bodies, "extension", lambda: entry, raising=False)
     held = bodies.DecodeScratch.build(B, H, H_w, d_v + 1, "cpu")
     launch = decode_step.build_launch(SimpleNamespace(words=(1, 2, 3)), routes, values, torch.empty(0), held)
     y = bodies.step(launch)

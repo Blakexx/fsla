@@ -185,69 +185,6 @@ cpu_test(
 )
 
 cpu_test(
-    name = "test_carry_plan_stamps",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla:plan_tool",
-        "//csrc/fsla/src/carry_plan:sources",
-        "//measure/floors:carry_plan_work.py",
-        "//measure/floors:carry_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:budgets/carry_plan.json",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-)
-
-cpu_test(
-    name = "test_carry_protocol",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla/src/carry:sources",
-        "//csrc/fsla/src/common/plan:sources",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-    ],
-)
-
-cpu_test(
-    name = "test_budget_sass",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla/src/carry:sources",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:budget_sass.py",
-        "//tools:budgets/carry.json",
-        "//tools:checked.py",
-        "//tools:region_ledger.py",
-    ],
-)
-
-cpu_test(
-    name = "test_carry_stamps",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla:plan_tool",
-        "//csrc/fsla/src/carry:sources",
-        "//measure/floors:carry_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-)
-
-cpu_test(
     name = "test_carry_units",
     data = [
         "//fsla/ops:_ext",
@@ -293,6 +230,8 @@ cpu_test(
 cpu_test(
     name = "test_closed_world_arch_gate",
     data = [
+        #: the conftest reads the not-built refusal (`fsla.ops._ext.KernelNotBuilt`) for the file's owed device row
+        "//fsla/ops:_ext",
         "//:pyproject.toml",
         "//csrc/fsla:fsla_api.cpp",
         "//csrc/fsla:sources",
@@ -326,11 +265,6 @@ cpu_test(
         "//csrc/fsla:sources",
         "//measure/floors:BUILD.bazel",
         "//tests/unit:test_carry_plan.py",
-        "//tests/unit:test_carry_plan_stamps.py",
-        "//tests/unit:test_carry_stamps.py",
-        "//tests/unit:test_decode_stamps.py",
-        "//tests/unit:test_intra_stamps.py",
-        "//tests/unit:test_produce_stamps.py",
         "//tests:conftest.py",
         "//tests/oracle:test_carry_vs_oracle.py",
         "//tests/oracle:test_decode_vs_oracle.py",
@@ -488,20 +422,6 @@ cpu_test(
         "//:pyproject.toml",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
-    ],
-)
-
-cpu_test(
-    name = "test_decode_stamps",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla:fsla_api.cpp",
-        "//csrc/fsla:plan_tool",
-        "//csrc/fsla:sources",
-        "//measure/floors:decode_step_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:budgets/decode.json",
     ],
 )
 
@@ -830,23 +750,6 @@ cpu_test(
         "//:pyproject.toml",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
-    ],
-)
-
-cpu_test(
-    name = "test_intra_stamps",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla/src/intra:sources",
-        "//measure/floors:intra_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
     ],
 )
 
@@ -1287,16 +1190,6 @@ cpu_test(
 )
 
 cpu_test(
-    name = "test_produce_ring_layout",
-    data = [
-        "//:pyproject.toml",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tests:produce_ring_probe",
-    ],
-)
-
-cpu_test(
     name = "test_produce_solve",
     data = [
         "//fsla/ops:_ext",
@@ -1317,52 +1210,8 @@ cpu_test(
         "//measure:__init__.py",
         "//measure:cells/__init__.py",
         "//measure:cells/layer.py",
-        "//tests/unit:test_produce_plan_facts.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
-    ],
-)
-
-cpu_test(
-    name = "test_produce_stamps",
-    data = [
-        "//fsla/engine:decode_step",
-        "//fsla/ops:_ext",
-        "//fsla/ops:carry",
-        "//fsla/ops:carry_plan",
-        "//fsla/ops:decode",
-        "//fsla/ops:init",
-        "//fsla/ops:intra",
-        "//fsla/ops:produce",
-        "//fsla/ops:state_format",
-        "//fsla/routing:core",
-        "//fsla/routing:decay",
-        "//fsla/routing:factors",
-        "//fsla/routing:masks",
-        "//fsla/routing:producer",
-        "//fsla/routing:projection",
-        "//fsla/routing:quant",
-        "//fsla/routing:side_gain",
-        "//fsla:_state",
-        "//fsla:init",
-        "//fsla:interface",
-        "//fsla:layer",
-        "//:pyproject.toml",
-        "//csrc/fsla:sources",
-        "//measure/floors:produce_solve.py",
-        "//measure/floors:produce_work.py",
-        "//tests/unit:test_produce_plan_facts.py",
-        "//tests/unit:test_produce_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:dev_config.py",
-        "//tools:perf_run.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
     ],
 )
 
@@ -1394,7 +1243,6 @@ cpu_test(
         "//csrc/fsla:sources",
         "//measure/floors:produce_solve.py",
         "//measure/floors:produce_work.py",
-        "//tests/unit:test_produce_plan_facts.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
         "//tools:dev_config.py",
@@ -1838,8 +1686,6 @@ device_test(
         "@warpline//:checker",
         "@warpline//:recorder",
         "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
         "//csrc/fsla:plan_tool",
         "//tests/oracle:tolerances.py",
         "//fsla/ops:produce",
@@ -1872,8 +1718,6 @@ device_test(
         "@warpline//:checker",
         "@warpline//:recorder",
         "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
         "//csrc/fsla:plan_tool",
         "//fsla/routing:producer",
         "//tests/oracle:tolerances.py",
@@ -1903,8 +1747,6 @@ device_test(
         "@warpline//:checker",
         "@warpline//:recorder",
         "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
         "//csrc/fsla:plan_tool",
         "//tests/oracle:tolerances.py",
         "//fsla/ops:produce",
@@ -1937,8 +1779,6 @@ device_test(
         "@warpline//:checker",
         "@warpline//:recorder",
         "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
         "//csrc/fsla:plan_tool",
         "//fsla/routing:core",
         "//fsla/routing:producer",
@@ -1965,8 +1805,6 @@ device_test(
         "@warpline//:checker",
         "@warpline//:recorder",
         "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
         "//csrc/fsla:plan_tool",
         "//tests/oracle:tolerances.py",
         "//fsla/ops:produce",
@@ -1978,72 +1816,6 @@ device_test(
         "//fsla:init",
         "//fsla:layer",
         "//tools:csrc_stamp.py",
-    ],
-)
-
-device_test(
-    name = "test_carry_components_device",
-    file = "test_carry_components_device",
-    data = [
-        "//:library",
-        "//hardware:registry",
-        "//tests:conftest.py",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:warpline/_pricing.so",
-        "@warpline//:shared",
-        "@warpline//:checker",
-        "@warpline//:recorder",
-        "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
-        "//csrc/fsla:plan_tool",
-        "//tests/oracle:tolerances.py",
-        "//fsla/ops:_ext",
-        "//fsla/ops:produce",
-        "//fsla/routing:core",
-        "//fsla/routing:decay",
-        "//fsla/routing:producer",
-        "//fsla/routing:projection",
-        "//fsla/routing:side_gain",
-        "//fsla:init",
-        "//fsla:layer",
-        "//tools:dev_config.py",
-        "//fsla/routing:quant",
-    ],
-)
-
-device_test(
-    name = "test_produce_solve_device",
-    file = "test_produce_solve_device",
-    data = [
-        "//:library",
-        "//fsla:init",
-        "//hardware:registry",
-        "//measure:cells/layer.py",
-        "//tests:conftest.py",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:warpline/_pricing.so",
-        "@warpline//:shared",
-        "@warpline//:checker",
-        "@warpline//:recorder",
-        "//tests:structure_switch_probe",
-        "//tests:carry_components_probe",
-        "//tests:solve_passes_probe",
-        "//csrc/fsla:plan_tool",
-        "//fsla/routing:core",
-        "//fsla/routing:producer",
-        "//fsla:layer",
-        "//tests/oracle:tolerances.py",
-        "//fsla/ops:_ext",
-        "//fsla/ops:produce",
-        "//fsla/routing:decay",
-        "//fsla/routing:projection",
-        "//fsla/routing:side_gain",
-        "//measure/floors:produce_solve.py",
-        "//measure/floors:produce_work.py",
-        "//tools:dev_config.py",
     ],
 )
 
@@ -2059,10 +1831,6 @@ test_suite(
         ":test_bank_model",
         ":test_bench_provider",
         ":test_carry_plan",
-        ":test_carry_plan_stamps",
-        ":test_carry_protocol",
-        ":test_budget_sass",
-        ":test_carry_stamps",
         ":test_carry_units",
         ":test_central_cells",
         ":test_closed_world_arch_gate",
@@ -2074,7 +1842,6 @@ test_suite(
         ":test_decode_rows",
         ":test_decode_scratch",
         ":test_decode_seam",
-        ":test_decode_stamps",
         ":test_decode_subjects",
         ":test_decode_terms",
         ":test_decode_work",
@@ -2094,7 +1861,6 @@ test_suite(
         ":test_hardware_registry",
         ":test_inference_copy",
         ":test_interface",
-        ":test_intra_stamps",
         ":test_intra_work",
         ":test_kernel_list",
         ":test_l2_grain",
@@ -2117,9 +1883,7 @@ test_suite(
         ":test_produce_descriptor",
         ":test_produce_oracle_compare",
         ":test_produce_plan_facts",
-        ":test_produce_ring_layout",
         ":test_produce_solve",
-        ":test_produce_stamps",
         ":test_produce_work",
         ":test_ratify_argv",
         ":test_ratify_graph",
@@ -2154,8 +1918,6 @@ test_suite(
         ":test_planner_device",
         ":test_segmentation_device",
         ":test_build_stamp_device",
-        ":test_carry_components_device",
-        ":test_produce_solve_device",
     ],
     visibility = ["//tests:__pkg__"],
 )

@@ -61,8 +61,10 @@ tree_test(
     cmd = ["python3", "tools/lint/drift_guards.py", "--test-fixtures"],
     data = [
         ":tracked",
-        #: the carry's declaration, which the rules read beside the fixtures' own
+        #: the families' declarations, which the rules read beside the fixtures' own, and the families the build ships
+        "//bazel:arms.bzl",
         "//csrc/fsla:tracked_tree",
+        "//tools:arm_families.py",
     ],
 )
 

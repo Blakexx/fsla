@@ -2,9 +2,7 @@
 id: kernels/carry-supply
 spec: A light supply of four warps holds the schedule: it ANDs the planning launch's range words a tile, compacts each (tile, window)'s live tokens, and issues every asynchronous copy; there is no gather pass.
 applies-to:
-  - "csrc/fsla/src/carry/carry_supply.cuh"
-  - "csrc/fsla/src/carry/carry_list.cuh"
-  - "csrc/fsla/src/carry/carry_values.cuh"
+  - "csrc/fsla/src/carry/**"
 ---
 ## What
 

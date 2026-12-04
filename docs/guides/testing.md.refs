@@ -21,6 +21,7 @@
 {"pinned_at": "4e1aa3dc842f", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "d1e803ee7a96", "reviewed": true, "sha256": "a6d7e54107f1a0e3", "target": "fsla/ops/_ext.py::extension"}
+{"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "73dcbf5766f48f0f", "target": "fsla/ops/_ext.py::not_built"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/conftest.py"}
@@ -40,7 +41,6 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_family.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_switch.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_bench_provider.py"}
-{"pinned_at": "571f736565c4", "reviewed": true, "sha256": "", "target": "tests/unit/test_carry_components_device.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_central_cells.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_closed_world_arch_gate.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_decode_scratch.py"}

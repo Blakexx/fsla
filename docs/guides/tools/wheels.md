@@ -25,4 +25,4 @@ order and timestamps).
 
 `check` makes a scratch venv whose only borrowed package directory is the one holding the running interpreter's torch,
 installs `fsla` alone and runs `_PROBE` (a kernel call must refuse, naming `fsla[cu13]`), then installs `fsla-cu13` and
-runs it again (the binary must load and list its decode arms). It prints both verdicts and `wheels check OK` or `FAIL`.
+runs it again (the binary must load and name the decode kernel's call facts). It prints both verdicts and `wheels check OK` or `FAIL`.

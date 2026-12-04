@@ -452,9 +452,10 @@ def test_the_librarys_plan_on_the_card_is_the_cases_at_the_cards_window_and_its_
 
 
 @pytest.mark.cuda
+@pytest.mark.requires_kernel("carry_plan")
 @_ON_A_CARD
 def test_a_steps_workspace_on_the_card_is_the_size_its_allocation_is_made_by():
-    from fsla.ops._ext import extension
+    from fsla.ops.carry_plan import plan_workspace
     from fsla.ops.window import window_of
     from fsla.segmentation import _shape, step_bytes
 
@@ -462,7 +463,7 @@ def test_a_steps_workspace_on_the_card_is_the_size_its_allocation_is_made_by():
     widths, masked, heads, _ = _shape(context)
     for tokens in (1, window, 3 * window + 1):
         workspace, operands = step_bytes(context, tokens)
-        assert workspace == int(extension().carry_plan_bytes(widths, masked, heads, tokens, 0))
+        assert workspace == plan_workspace(widths, masked, heads, tokens, torch.device("cuda", 0)).numel()
         assert operands == _operands(context, -(-tokens // window), window)
 
 

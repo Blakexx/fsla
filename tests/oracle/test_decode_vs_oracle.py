@@ -35,6 +35,7 @@ from tests.oracle.tolerances import DECODE_STATE, DECODE_Y, Cell
 
 pytestmark = [
     pytest.mark.cuda,
+    pytest.mark.requires_kernel("decode"),
     pytest.mark.skipif(not torch.cuda.is_available(), reason="the decode step is a CUDA kernel"),
 ]
 

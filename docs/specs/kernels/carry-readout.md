@@ -2,9 +2,7 @@
 id: kernels/carry-readout
 spec: The fold steps the coefficients as register A on the values as B; the readout steps the readers' coefficients as register A on the published image as B and adds its sums from registers on the fp32 output line.
 applies-to:
-  - "csrc/fsla/src/carry/carry_fold.cuh"
-  - "csrc/fsla/src/carry/carry_read.cuh"
-  - "csrc/fsla/src/carry/carry_form.cuh"
+  - "csrc/fsla/src/carry/**"
 ---
 ## What
 

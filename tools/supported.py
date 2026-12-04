@@ -11,7 +11,8 @@ writes, docs/guides/build-graph.md#committed-files):
 * THE SUMMARY (the README's block): a row a kernel and architecture, in a reader's terms -- the card, the depth, a level's
   width, the value width, the activations, the toolchain, built or not -- read from the call facts each column names
   (`summary`: `_depth`, `_widths`, `_activations`, the `d_v` fact); a kernel whose descriptors are all owed is a row "not
-  built".
+  built", and so is each row of a kernel whose arm families the build does not ship (`bazel/arms.bzl`'s `ARM_FAMILIES`
+  against `CONTRACT_FAMILIES`, `tools/arm_families.py`).
 * THE CONTRACT (docs/specs/platform/support.md's block): each kernel's contexts (``hardware/kernels/<kernel>/descriptors``,
 ``hardware.registry.contexts``), one table a kernel that has a built contract: each descriptor's architecture, the GPUs it
 covers and, for every fact the kernel's
@@ -38,6 +39,7 @@ ROOT = Path(__file__).absolute().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(1, str(ROOT))
 import toolchains  # noqa: E402
+from arm_families import built_kernels  # noqa: E402
 
 from hardware import registry  # noqa: E402 -- the contract
 
@@ -172,8 +174,9 @@ def _activations(admitted: dict[str, set]) -> str:
 
 def summary() -> str:
     """THE README'S TABLE: a row a kernel and architecture, its columns the facts a reader asks for; a kernel with no built
-    contract a row "not built"."""
+    contract a row "not built", and each row of a kernel the build does not ship "not built"."""
     built_rows = built()
+    shipped = built_kernels(ROOT, registry.kernels())
     rows = ["| Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |",
             "|---" * 8 + "|"]
     for kernel in registry.kernels():
@@ -189,7 +192,8 @@ def summary() -> str:
             dv = _span(admitted["d_v"]) if "d_v" in admitted else "--"
             for r in built_rows[arch]:
                 rows.append(f"| `{kernel}` | {gpus} (`{arch}`) | {_depth(kernel, admitted)} | {_widths(admitted)} | {dv} | "
-                            f"{_activations(admitted)} | {_cuda(r['ptxas'])} | built |")
+                            f"{_activations(admitted)} | {_cuda(r['ptxas'])} | "
+                            f"{'built' if kernel in shipped else 'not built'} |")
     return "\n".join(rows)
 
 

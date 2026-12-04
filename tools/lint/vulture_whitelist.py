@@ -93,6 +93,16 @@ class _Whitelist:
     d_output_second = None
     support_words = None
 
+    # THE OPS WHOSE KERNELS ARE NOT BUILT (`fsla.ops._ext.not_built`) keep their interface and refuse by name: the intra's
+    # `dependent` launch, and the decode step's operands (`fsla.engine.plan.DecodeOperands`' read and write scales and state
+    # plane), are read by the kernel's launch, not here; the decode seam's recorder (`tests/unit/test_decode_seam.py`) is that
+    # launch's extension entry, called by attribute, owed with the kernel.
+    dependent = None
+    read_scale = None
+    write_scale = None
+    state_plane = None
+    fsla_decode_forward = None
+
 
 _ = _Whitelist()
 _referenced = (
@@ -120,6 +130,11 @@ _referenced = (
     _.assert_fresh_binary,
     _.d_output_second,
     _.support_words,
+    _.dependent,
+    _.read_scale,
+    _.write_scale,
+    _.state_plane,
+    _.fsla_decode_forward,
     _.__getattr__,
     _.__dir__,
     _.build_wheel,

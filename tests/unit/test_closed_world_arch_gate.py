@@ -59,16 +59,6 @@ DEVICE_TUS = tuple(sorted(SRC.glob("*/*.cu")))
 #: does launch acquires an exemption.
 _LAUNCHLESS = {
     "intra_footprint": "a host derivation over the widths; no device work",
-    "fsla_carry_arms": "reads the built arm set out of compile-time constants",
-    "fsla_decode_arms": "reads the built arm set out of compile-time constants",
-    "fsla_carry_plan_arms": "reads the built arm set out of compile-time constants",
-    "fsla_produce_arms": "reads the built arm set out of compile-time constants",
-    "fsla_intra_arms": "reads the built arm set out of compile-time constants",
-    "fsla_readout_arms": "reads the built arm set out of compile-time constants",
-    "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace "
-    "layout); it launches nothing",
-    "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no "
-    "device work",
     "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract "
     "(common/plan/environment.cu); no device work",
     "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on "
@@ -82,7 +72,6 @@ _LAUNCHLESS = {
     "(common/plan/segments.h); no device work",
     "carry_build_stamp": "returns a compiled-in stamp",
     "intra_build_stamp": "returns a compiled-in stamp",
-    "fsla_decode_build_stamp": "returns a compiled-in stamp",
     "csrc_build_stamp": "returns a compiled-in stamp",
     "fsla_trace_bind": "binds the stamped variant's rows to the trace (common/stamp_rows.cuh); the stamped variant's, no "
     "kernel is launched",
@@ -187,6 +176,7 @@ def test_every_launching_entry_passes_the_gate_first(name: str, entry: str):
 
 
 @pytest.mark.cuda
+@pytest.mark.requires_kernel("produce")
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="the live half needs the device")
 def test_this_device_is_tabulated_and_the_gate_admits_it():
     """The positive direction: the check ran, said yes, and a launch followed.

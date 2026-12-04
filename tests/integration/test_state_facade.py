@@ -50,6 +50,7 @@ def _inputs(seed=0, T=_T, B=2):
             torch.randn(B, T, _H, _DV, device="cuda"))
 
 
+@pytest.mark.requires_kernel("produce")
 def test_a_raw_tensor_is_not_a_state():
     """The engine's fast-fail refuses a raw tensor where a FSLAState belongs.
 

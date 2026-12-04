@@ -359,15 +359,23 @@ def rule_switch_keeps_its_layers(files=None) -> list[str]:  #: reserved: the sel
 
 
 def rule_every_family_dispatches_through_its_set(files=None) -> list[str]:  #: reserved: the self-test passes its own files
-    """The seam reads the same set as the kernel (docs/rules/kernels/uniform-switch.md): each family an `arms.bzl` declares has
-    a host entry calling `arm_switch<<Family>ArmSet>` (`carry_plan` as `CarryPlanArmSet`).
+    """The seam reads the same set as the kernel (docs/rules/kernels/uniform-switch.md): each family an `arms.bzl` declares
+    whose kernel the build ships (`bazel/arms.bzl`'s `ARM_FAMILIES`) has a host entry calling `arm_switch<<Family>ArmSet>`
+    (`carry_plan` as `CarryPlanArmSet`); a family whose kernel is not built has no host entry.
 
     Heuristic: the text `arm_switch<CamelFamilyArmSet>` in some file of the scope. A family dispatched by another form is a
     finding.
     """
     texts = [p.read_text() for p in (cuda_files() if files is None else files)]
+    families = list(arm_keys())
+    if files is None:
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.arm_families import arm_families
+
+        families = [family for family in families if family in arm_families(ROOT)]
     findings = []
-    for family in arm_keys():
+    for family in families:
         camel = "".join(part.capitalize() for part in family.split("_"))
         if not any(f"arm_switch<{camel}ArmSet>" in t for t in texts):
             findings.append(f"csrc/fsla/src/{family}/arms.bzl:1: the family "

@@ -21,19 +21,7 @@
 #include "common/torch_seam.cuh"
 #include "common/stamp_rows.cuh"
 #include "plan/prefill_launch.h"
-#include "src/carry/carry.cuh"
-#include "src/carry/carry_stamps.cuh"
-#include "src/carry_plan/carry_plan.cuh"
-#include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
-#include "src/decode/decode_api.cuh"
-#include "src/decode/decode_stamps.cuh"
-#include "src/intra/intra.cuh"
-#include "src/intra/intra_stamps.cuh"
-#include "src/produce/produce_api.cuh"
-#include "src/produce/produce_stamps.cuh"
-#include "src/readout/readout.cuh"
-#include "src/readout/readout_stamps.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -82,23 +70,9 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
-      [](warpline::host::Record& rec, const std::string& kernel, int64_t warps) {
-        if (kernel == "decode_step_kernel") fsla::decode::sites::declare(rec, warps);
-        if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
-        if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
-        if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);
-        if (kernel == "intra_kernel") fsla::intra::sites::declare(rec);
-        if (kernel == "readout_kernel") fsla::readout::sites::declare(rec);
-      },
-      [](const std::string& kernel, int64_t cta, int64_t warp) {
-        if (kernel == "produce_kernel") return fsla::produce::sites::role_of(warp);
-        if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
-        if (kernel == "carry_cta_kernel") return fsla::carry::sites::role_of(warp);
-        if (kernel == "intra_kernel") return fsla::intra::sites::role_of(warp);
-        if (kernel == "readout_kernel") return fsla::readout::sites::role_of(warp);
-        if (kernel == "decode_step_kernel") return fsla::decode::sites::role_of(warp);
-        return std::string("warp");
-      });
+      //: no kernel is built that declares its sites or its warps' roles: a record names its warps by their kind alone
+      [](warpline::host::Record&, const std::string&, int64_t) {},
+      [](const std::string&, int64_t, int64_t) { return std::string("warp"); });
 }
 #endif
 
@@ -112,44 +86,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("l2_fetch_grain(int device) -> int");
   m.def("set_l2_fetch_grain(int bytes, int device) -> ()");
 
-  // ---- the producer's one launch ----------------------------------------------
-  m.def(
-      "produce_forward(Tensor x, Tensor route_W, Tensor? route_bias, Tensor? gain_bias, Tensor v_W, int[] widths, "
-      "int[] write, int[] read, int[] masked, Tensor(a!)[] rows, Tensor(b!)[] scales, Tensor(c!)[] lo, "
-      "Tensor(d!)[] masks, int[] mask_slots, Tensor(e!) values, Tensor(f!)? gain, Tensor(g!) counts, "
-      "Tensor(h!) ticket, Tensor(i!) density, str profile, int[] descriptor) -> ()");
-  m.def("fsla_produce_arms() -> int[][]");
-
-  // ---- the carry's planning launch -------------------------------------------
-  m.def(
-      "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
-      "int dv, int writers, Tensor density, Tensor(a!) workspace, int[] descriptor) -> ()");
-  m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
-  m.def("fsla_carry_plan_arms() -> int[][]");
-
-  // ---- the carry, dependent on its planning launch ------------------------------
-  m.def(
-      "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] write_rows, "
-      "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, int[] order, Tensor? state_in, "
-      "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den, int[] descriptor) -> ()");
-  m.def("fsla_carry_arms() -> int[][]");
-
-  // ---- the intra: the within-window pairs into the carry's planes ---------------
-  m.def(
-      "intra(Tensor[] read_rows, Tensor[] write_rows, Tensor[] write_scales, int[] widths, Tensor values, Tensor(a!) num, "
-      "Tensor(b!) den, bool dependent, int[] descriptor) -> ()");
-  m.def("fsla_intra_arms() -> int[][]");
-
-  // ---- the prefill's readout: y from the planes, after the intra ------------------
-  m.def(
-      "readout(Tensor num, Tensor den, Tensor[] read_scales, float eps, Tensor(a!) y, int[] descriptor) -> ()");
-  m.def("fsla_readout_arms() -> int[][]");
-
-  // ---- the T=1 decode path -------------------------------------------------
-  m.def(
-      "fsla_decode_forward(Tensor[] read, Tensor[] write, Tensor[] read_scale, Tensor[] write_scale, "
-      "Tensor v, Tensor(a!) state, Tensor(b!) yacc, Tensor(c!) queue, int ctas, float eps, "
-      "int[] descriptor) -> Tensor");
+  // ---- the planner: the descriptors, the segments and the steps' bytes ------------
   m.def("fsla_call_facts(str kernel) -> str");
   m.def("fsla_descriptor(str kernel, int device, int[] call) -> int[]");
   m.def("fsla_owed_kernels(str kernel, int device, int[] call) -> str");
@@ -162,9 +99,6 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def(
       "fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, "
       "int device) -> int[]");
-  m.def("fsla_decode_build_stamp() -> int");
-  m.def("fsla_decode_launch(int[] descriptor, int device) -> int[]");
-  m.def("fsla_decode_arms() -> int[][]");
 
 #if FSLA_STAMPED
   // ---- the stamped variant's rows and records (--//:stamped alone) ---------
@@ -185,26 +119,11 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_segment_plan", TORCH_BOX(&fsla::plan::fsla_segment_plan));
   m.impl("fsla_step_bytes", TORCH_BOX(&fsla::plan::fsla_step_bytes));
   m.impl("fsla_step_policy", TORCH_BOX(&fsla::plan::fsla_step_policy));
-  m.impl("fsla_decode_launch", TORCH_BOX(&fsla::decode::fsla_decode_launch));
 
   m.impl("csrc_build_stamp", TORCH_BOX(&fsla::csrc_build_stamp));
   m.impl("sm_clock_ghz", TORCH_BOX(&fsla::sm_clock_ghz));
   m.impl("l2_fetch_grain", TORCH_BOX(&fsla::l2_fetch_grain));
   m.impl("set_l2_fetch_grain", TORCH_BOX(&fsla::set_l2_fetch_grain));
-  m.impl("produce_forward", TORCH_BOX(&fsla::produce::produce_forward));
-  m.impl("fsla_produce_arms", TORCH_BOX(&fsla::produce::fsla_produce_arms));
-  m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
-  m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
-  m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));
-  m.impl("carry", TORCH_BOX(&fsla::carry::carry));
-  m.impl("fsla_carry_arms", TORCH_BOX(&fsla::carry::fsla_carry_arms));
-  m.impl("intra", TORCH_BOX(&fsla::intra::intra));
-  m.impl("fsla_intra_arms", TORCH_BOX(&fsla::intra::fsla_intra_arms));
-  m.impl("readout", TORCH_BOX(&fsla::readout::readout));
-  m.impl("fsla_readout_arms", TORCH_BOX(&fsla::readout::fsla_readout_arms));
-  m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
-  m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
-  m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));
 #if FSLA_STAMPED
   m.impl("fsla_trace_bind", TORCH_BOX(&trace_bind_op));
   m.impl("fsla_trace_launches", TORCH_BOX(&trace_launches_op));

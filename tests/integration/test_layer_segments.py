@@ -76,6 +76,7 @@ def _cut(routes, span: slice):
                                write=tuple(_cut_block(b, span) for b in routes.write))
 
 
+@pytest.mark.requires_kernel("produce", "carry_plan", "carry", "intra", "readout")
 def test_the_op_matches_the_fp64_oracle_per_slot():
     routes, values, masks = _bundles(2 * window_of())
     with torch.no_grad():
@@ -98,6 +99,7 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
 _SPLITS = [(1,), (3,), (1, 2)]
 
 
+@pytest.mark.requires_kernel("produce", "carry_plan", "carry", "intra", "readout")
 @pytest.mark.parametrize("splits", _SPLITS, ids=lambda splits: "-".join(map(str, splits)))
 def test_segments_carried_through_a_state_are_the_whole_call(splits):
     """The window grid is global, so a segment boundary on a window boundary moves no pair: segments through one state are
@@ -147,6 +149,7 @@ _POLICIES = [
 ]
 
 
+@pytest.mark.requires_kernel("produce", "carry_plan", "carry", "intra", "readout")
 @pytest.mark.parametrize("policy", _POLICIES)
 def test_a_segmented_layer_matches_the_whole_call(policy):
     layer = _layer(heads=4, segments=None).cuda().eval()
@@ -162,6 +165,7 @@ def test_a_segmented_layer_matches_the_whole_call(policy):
     torch.testing.assert_close(segmented, whole, rtol=2 ** -7, atol=float(whole.abs().max()) * 2 ** -7)
 
 
+@pytest.mark.requires_kernel("produce", "carry_plan", "carry", "intra", "readout")
 @pytest.mark.parametrize("policy", _POLICIES)
 def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
     """Head blocks run on views of the caller's state, bound to the whole call first, so the segmented call's state is the
@@ -187,6 +191,7 @@ def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
     torch.testing.assert_close(y_segmented, y_whole, rtol=2 ** -7, atol=float(y_whole.abs().max()) * 2 ** -7)
 
 
+@pytest.mark.requires_kernel("produce", "carry_plan", "carry", "intra", "readout")
 def test_the_memory_handle_cuts_a_call_whose_one_window_of_every_head_does_not_fit_by_heads():
     from fsla.segmentation import step_bytes
 

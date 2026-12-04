@@ -36,7 +36,7 @@ materialized. It reads no state. Its ruled form:
   sized from the card's budget.
 - A CONSTANT COST IS LAWFUL, and the masks are a suggestion: the intra reads no mask and no density for its sums.
 
-<a id="contract"></a>THE KERNEL'S CONTRACT (`fsla.ops.intra.intra`, `csrc/fsla/src/intra/intra.cu`): it adds into planes its caller holds (the
+<a id="contract"></a>THE KERNEL'S CONTRACT (`fsla.ops.intra.intra`): it adds into planes its caller holds (the
 carry's, or zeroed ones), from the bundle's tile-major rows, the write side's head-major scales and the raw values. It takes depth 1 to 4,
 every level a power of two from 16 to 256 digits, the caller's `d_v` of whole 8-channel pieces up to 128 -- its values read
 and its sums added at stride `d_v`, a brick past `d_v` never copied and a channel group past it never added
