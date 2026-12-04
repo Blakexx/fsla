@@ -66,6 +66,10 @@ _LAUNCHLESS = {
     "fsla_call_facts": "names a kernel's call facts; no device work",
     "fsla_segment_plan": "a host derivation over a call's length, batch and write heads, a policy's maxima and the device's "
     "window (common/plan/segments.h); no device work",
+    "carry_plan_bytes": "a host derivation over the call's shape and the device's window (the planning launch's workspace "
+    "layout, common/plan/carry_plan.h); launches nothing",
+    "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); "
+    "no device work",
     "fsla_step_bytes": "a host derivation over a step's shape and the device's window (common/plan/segments.h); "
     "no device work",
     "fsla_step_policy": "a host derivation over a step's shape, a byte limit and the device's window "

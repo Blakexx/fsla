@@ -11,8 +11,9 @@ across heads) at the record's tile on that level -- into one uint8 workspace at 
 (programmatic dependent launch) and reads both (:func:`fsla.ops.carry.carry`). :func:`read_plan` is the record as the host
 reads it back, for tests and tools: the host never reads it on a call's path.
 
-THE KERNEL IS NOT BUILT: :func:`plan_carry` and :func:`plan_workspace` refuse every call by name
-(:class:`fsla.ops._ext.KernelNotBuilt`).
+THE KERNEL IS NOT BUILT: :func:`plan_carry` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`).
+:func:`plan_workspace` is the planner's host-only size (``carry_plan_bytes``, ``csrc/fsla/src/common/plan/environment.cu``)
+and needs no kernel.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import struct
 
 import torch
 
-from fsla.ops._ext import not_built
+from fsla.ops._ext import device_index, extension, not_built
 from fsla.routing.masks import Masks
 
 __all__ = ["plan_carry", "plan_workspace", "present_masks", "read_plan"]
@@ -67,9 +68,15 @@ def present_masks(masks: Masks) -> tuple[list[torch.Tensor], list[int], list[int
 
 
 def plan_workspace(widths, masked, heads, tokens: int, device) -> torch.Tensor:
-    """The planning launch's workspace for a call's shape: uint8, the layout's bytes long on ``device``, zeroed (the record's
+    """The planning launch's workspace for a call's shape: uint8, ``carry_plan_bytes`` long on ``device``, zeroed (the record's
     flag words are zero before a call, and every call leaves them so)."""
-    not_built("carry_plan")
+    device = torch.device(device)
+    size = int(
+        extension().carry_plan_bytes(
+            [int(w) for w in widths], [int(m) for m in masked], [int(h) for h in heads], int(tokens), device_index(device)
+        )
+    )
+    return torch.zeros(size, dtype=torch.uint8, device=device)
 
 
 def read_plan(workspace: torch.Tensor) -> dict:

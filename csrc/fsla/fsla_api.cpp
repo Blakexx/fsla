@@ -86,7 +86,9 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("l2_fetch_grain(int device) -> int");
   m.def("set_l2_fetch_grain(int bytes, int device) -> ()");
 
-  // ---- the planner: the descriptors, the segments and the steps' bytes ------------
+  // ---- the planner: the descriptors, the segments, the steps' bytes and the launch queries (host only) ------------
+  m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
+  m.def("fsla_decode_launch(int[] descriptor, int device) -> int[]");
   m.def("fsla_call_facts(str kernel) -> str");
   m.def("fsla_descriptor(str kernel, int device, int[] call) -> int[]");
   m.def("fsla_owed_kernels(str kernel, int device, int[] call) -> str");
@@ -113,6 +115,8 @@ STABLE_TORCH_LIBRARY(fsla, m) {
 
 STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("device_card", TORCH_BOX(&device_card_op));
+  m.impl("carry_plan_bytes", TORCH_BOX(&fsla::plan::carry_plan_bytes));
+  m.impl("fsla_decode_launch", TORCH_BOX(&fsla::plan::fsla_decode_launch));
   m.impl("fsla_call_facts", TORCH_BOX(&fsla::plan::fsla_call_facts));
   m.impl("fsla_descriptor", TORCH_BOX(&fsla::plan::fsla_descriptor));
   m.impl("fsla_owed_kernels", TORCH_BOX(&fsla::plan::fsla_owed_kernels));

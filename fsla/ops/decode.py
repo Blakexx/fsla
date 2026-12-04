@@ -17,25 +17,54 @@ THE STATE IS THE DENSE PLANE: every atom of the leaf space is a page of it, in t
 by its atom index (docs/specs/state/format.md).
 
 THE KERNEL IS NOT BUILT: :func:`step` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`), and :func:`arms`
-names none.
+names none. :func:`decode_launch` is the planner's host-only launch query (``common/plan/decode_launch.h``): it needs
+no kernel.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
+from typing import TYPE_CHECKING
 
 import torch
 
 from fsla.engine.plan import DecodeLaunch
-from fsla.ops._ext import not_built
+from fsla.ops._ext import extension, not_built
 from fsla.ops.constants import READOUT_EPS
 
-__all__ = ["DecodeScratch", "arms", "fold_levels", "guard_no_grad", "step"]
+if TYPE_CHECKING:
+    from fsla.ops.descriptor import Descriptor
+
+__all__ = ["DecodeLaunchFacts", "DecodeScratch", "arms", "decode_launch", "fold_levels", "guard_no_grad", "step"]
 
 
 def arms() -> tuple[tuple[int, int, int], ...]:
     """The decode arms THIS BINARY carries, as ``(d_v, D, group)`` rows: none, its kernel is not built."""
     return ()
+
+
+@dataclass(frozen=True, slots=True)
+class DecodeLaunchFacts:
+    """What the planner's launch function makes of a descriptor that Python reads (``common/plan/decode_launch.h``): the arm's
+    ``d_v``, ``levels`` and ``group``, the zero columns ``pad`` the call's value width is padded by, and each declared level's
+    ``widths`` and the state's ``stored`` level order (``kDecodeMaxLevels`` each, 0 beyond the call's levels)."""
+
+    d_v: int
+    levels: int
+    group: int
+    pad: int
+    widths: tuple[int, ...]
+    stored: tuple[int, ...]
+
+
+@cache
+def decode_launch(descriptor: Descriptor) -> DecodeLaunchFacts:
+    """The planner's decode launch for ``descriptor`` on its own device (host only: no launch is made)."""
+    out = [int(x) for x in extension().fsla_decode_launch(list(descriptor.words), descriptor.device)]
+    head, rest = out[:4], out[4:]
+    half = len(rest) // 2
+    return DecodeLaunchFacts(*head, widths=tuple(rest[:half]), stored=tuple(rest[half:]))
 
 
 @dataclass(slots=True)
