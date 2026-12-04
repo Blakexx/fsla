@@ -151,7 +151,8 @@ def test_the_exit_state_is_the_fp64_reference(spec):
 
 def test_a_value_width_off_the_piece_is_refused_by_the_kernel_by_name():
     """A ``d_v`` off the kernel's 8-channel piece is not built (docs/specs/interface/two-contracts.md#unaligned-edge):
-    values of 39 channels are refused by the extension's entry, before any launch, naming the form."""
+    values of 39 channels are refused before any launch, naming the width: by the call's descriptor (the prefill contract's `d_v`, which
+    the descriptor-taking dispatch checks first) or by the extension's entry (whole 8-channel pieces)."""
     from fsla._state import level_order
 
     spec = next(c for c in BUILT if c.dv % 32)
@@ -164,7 +165,7 @@ def test_a_value_width_off_the_piece_is_refused_by_the_kernel_by_name():
     tensors, slots, masked = present_masks(masks)
     workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
     order = list(level_order(routes.topology))
-    with pytest.raises(RuntimeError, match="whole 8-channel pieces"):
+    with pytest.raises(RuntimeError, match=r"whole 8-channel pieces|d_v=39"):
         extension().carry(tensors, slots, [b.data for b in routes.read], [b.data for b in routes.write],
                           [b.scale for b in routes.write], widths, values, density,
                           order[-1], order, None, None, workspace, num, den,
