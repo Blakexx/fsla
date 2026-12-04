@@ -1,24 +1,23 @@
 """THE EXTENSION'S UNITS: every hand-written unit under src/, each arm family's units for each built architecture
 (`bazel/arms.bzl`), the registration unit, the generated headers and the device stamp (docs/guides/build-graph.md#compile)."""
 
-load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
+load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "CONTRACT_KERNELS", "arm_family")
-load("//bazel:cuda.bzl", "declaration")
 load("//bazel:defs.bzl", "census_test", "committed_file", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
-load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
-load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
-load("//csrc/fsla/src/decode:arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
-load("//csrc/fsla/src/produce:arms.bzl", "PRODUCE_ARMS", "PRODUCE_DECLARATIONS", "PRODUCE_DOMAINS", "PRODUCE_KERNEL", "PRODUCE_KEY", "PRODUCE_STAMPED_DECLARATIONS")
-load("//csrc/fsla/src/intra:arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
-load("//csrc/fsla/src/readout:arms.bzl", "READOUT_ARMS", "READOUT_DECLARATIONS", "READOUT_DOMAINS", "READOUT_KERNEL", "READOUT_KEY", "READOUT_STAMPED_DECLARATIONS")
-load(":src.bzl", "SRC_DIRS", "UNIT_DEPS")
+load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DOMAINS", "CARRY_KEY")
+load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KEY")
+load("//csrc/fsla/src/decode:arms.bzl", "DECODE_KEY")
+load("//csrc/fsla/src/produce:arms.bzl", "PRODUCE_ARMS", "PRODUCE_DOMAINS", "PRODUCE_KEY")
+load("//csrc/fsla/src/intra:arms.bzl", "INTRA_ARMS", "INTRA_DOMAINS", "INTRA_KEY")
+load("//csrc/fsla/src/readout:arms.bzl", "READOUT_ARMS", "READOUT_DOMAINS", "READOUT_KEY")
+load(":src.bzl", "HEADER_DIRS", "SRC_DIRS", "UNIT_DEPS")
 load(":units.bzl", "HAND_UNITS")
 
 package(default_visibility = ["//visibility:public"])
 
-#: THE CONTRACT FAMILIES WITH PER-ARM UNITS (`bazel/arms.bzl`'s CONTRACT_FAMILIES, each `arm_family`'d below with `unit`): their arms.bzl commits the rows
-#: their plan derives
+#: THE CONTRACT FAMILIES WHOSE ROWS ARE COMMITTED (`bazel/arms.bzl`'s CONTRACT_FAMILIES whose built kernel has per-arm units, each `arm_family`'d below
+#: with `arms`): their arms.bzl commits the rows their plan derives
 UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "intra", "readout", "produce"]
 
 #: every source the kernel list reads: each directory of `src/` has its own (`src/<directory>/BUILD.bazel`, csrc/fsla/src.bzl)
@@ -51,7 +50,7 @@ cc_library(
 include_root(
     name = "headers",
     #: with the plan's pure headers a kernel includes, under the root the library's units spell them by (`plan/...`)
-    hdrs = ["//csrc/fsla/src/%s:headers" % directory for directory in SRC_DIRS],
+    hdrs = ["//csrc/fsla/src/%s:headers" % directory for directory in HEADER_DIRS],
     roots = [
         "src",
         "src/common",
@@ -210,111 +209,71 @@ with_contract(
     target = ":plan_tool",
 )
 
-#: THE CARRY'S ARMS, each its own unit (csrc/fsla/src/carry/arms.bzl): the arm header defines the kernel and its launch at the arm's form
+#: EACH FAMILY'S ARMS, NOT BUILT: its kernel is not built, so it makes its rows, its table and a selection naming no arm, and no unit or
+#: declaration (bazel/arms.bzl's `arm_family` with `built = False`)
+#: THE CARRY'S ARMS (csrc/fsla/src/carry/arms.bzl)
 arm_family(
     name = "carry",
     arms = CARRY_ARMS,
+    built = False,
     built_archs = BUILT_ARCHS,
-    declarations = CARRY_DECLARATIONS,
     domains = CARRY_DOMAINS,
-    includer = "csrc/fsla/src/carry/carry.cu",
-    kernel = CARRY_KERNEL,
+    includer = "the carry family's host half, not built",
     key = CARRY_KEY,
-    stamped_declarations = CARRY_STAMPED_DECLARATIONS,
-    unit = {
-        "arm_header": "carry/carry_arm.cuh",
-        "copts": NVCC_FLAGS,
-        "define": "FSLA_CARRY_ARM_DEFINE",
-        "deps": UNIT_DEPS,
-    },
 )
 
-#: THE PLANNING LAUNCH'S ARMS, each its own unit (csrc/fsla/src/carry_plan/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
+#: THE PLANNING LAUNCH'S ARMS (csrc/fsla/src/carry_plan/arms.bzl)
 arm_family(
     name = "carry_plan",
     arms = CARRY_PLAN_ARMS,
+    built = False,
     built_archs = BUILT_ARCHS,
-    declarations = CARRY_PLAN_DECLARATIONS,
     domains = CARRY_PLAN_DOMAINS,
-    includer = "csrc/fsla/src/carry_plan/carry_plan.cu",
-    kernel = CARRY_PLAN_KERNEL,
+    includer = "the carry_plan family's host half, not built",
     key = CARRY_PLAN_KEY,
-    stamped_declarations = CARRY_PLAN_STAMPED_DECLARATIONS,
-    unit = {
-        "arm_header": "carry_plan/carry_plan_arm.cuh",
-        "copts": NVCC_FLAGS,
-        "define": "FSLA_CARRY_PLAN_ARM_DEFINE",
-        "deps": UNIT_DEPS,
-    },
 )
 
-#: THE PRODUCER'S ARMS, each its own unit (csrc/fsla/src/produce/arms.bzl): the arm header defines the kernel and its launch at the arm's `lo`
+#: THE PRODUCER'S ARMS (csrc/fsla/src/produce/arms.bzl)
 arm_family(
     name = "produce",
     arms = PRODUCE_ARMS,
+    built = False,
     built_archs = BUILT_ARCHS,
-    declarations = PRODUCE_DECLARATIONS,
     domains = PRODUCE_DOMAINS,
-    includer = "csrc/fsla/src/produce/produce.cu",
-    kernel = PRODUCE_KERNEL,
+    includer = "the produce family's host half, not built",
     key = PRODUCE_KEY,
-    stamped_declarations = PRODUCE_STAMPED_DECLARATIONS,
-    unit = {
-        "arm_header": "produce/produce_arm.cuh",
-        "copts": NVCC_FLAGS,
-        "define": "FSLA_PRODUCE_ARM_DEFINE",
-        "deps": UNIT_DEPS,
-    },
 )
 
-arm_family(
-    name = "decode",
-    arms_file = ":decode_plan/decode_arm_rows.json",
-    built_archs = BUILT_ARCHS,
-    declarations = DECODE_DECLARATIONS,
-    includer = "csrc/fsla/src/decode/decode.cu",
-    kernel = DECODE_KERNEL,
-    key = DECODE_KEY,
-    eight_warps_declarations = DECODE_EIGHT_WARPS_DECLARATIONS,
-    stamped_declarations = DECODE_STAMPED_DECLARATIONS,
-)
-
-#: THE INTRA'S ARMS, each its own unit (csrc/fsla/src/intra/arms.bzl): the arm header defines the kernel and its launch at the arm's form
+#: THE INTRA'S ARMS (csrc/fsla/src/intra/arms.bzl)
 arm_family(
     name = "intra",
     arms = INTRA_ARMS,
+    built = False,
     built_archs = BUILT_ARCHS,
-    declarations = INTRA_DECLARATIONS,
     domains = INTRA_DOMAINS,
-    includer = "csrc/fsla/src/intra/intra.cu",
-    kernel = INTRA_KERNEL,
+    includer = "the intra family's host half, not built",
     key = INTRA_KEY,
-    stamped_declarations = INTRA_STAMPED_DECLARATIONS,
-    unit = {
-        "arm_header": "intra/intra_arm.cuh",
-        "copts": NVCC_FLAGS,
-        "define": "FSLA_INTRA_ARM_DEFINE",
-        "deps": UNIT_DEPS,
-    },
 )
 
-#: THE PREFILL'S READOUT'S ARMS, each its own unit (csrc/fsla/src/readout/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
+#: THE PREFILL'S READOUT'S ARMS (csrc/fsla/src/readout/arms.bzl)
 arm_family(
     name = "readout",
     arms = READOUT_ARMS,
+    built = False,
     built_archs = BUILT_ARCHS,
-    declarations = READOUT_DECLARATIONS,
     domains = READOUT_DOMAINS,
-    includer = "csrc/fsla/src/readout/readout.cu",
-    kernel = READOUT_KERNEL,
+    includer = "the readout family's host half, not built",
     key = READOUT_KEY,
-    stamped_declarations = READOUT_STAMPED_DECLARATIONS,
-    unit = {
-        "arm_header": "readout/readout_arm.cuh",
-        "copts": NVCC_FLAGS,
-        "define": "FSLA_READOUT_ARM_DEFINE",
-        "deps": UNIT_DEPS,
-    },
+)
+
+#: THE DECODE FAMILY'S ARMS (csrc/fsla/src/decode/arms.bzl): its rows file, the generator's
+arm_family(
+    name = "decode",
+    arms_file = ":decode_plan/decode_arm_rows.json",
+    built = False,
+    built_archs = BUILT_ARCHS,
+    includer = "the decode family's host half, not built",
+    key = DECODE_KEY,
 )
 
 cc_library(
@@ -334,10 +293,10 @@ tool_test(
     size = "small",
     args_ = [
         "--headers",
-    ] + ["$(rootpaths //csrc/fsla/src/%s:cuh)" % directory for directory in SRC_DIRS] + [
+    ] + ["$(rootpaths //csrc/fsla/src/%s:cuh)" % directory for directory in HEADER_DIRS] + [
         "--objects",
-    ] + ["$(rootpaths //csrc/fsla/src/%s:header_selfcheck_units)" % directory for directory in SRC_DIRS],
-    data = ["//csrc/fsla/src/%s:cuh" % directory for directory in SRC_DIRS] + ["//csrc/fsla/src/%s:header_selfcheck_units" % directory for directory in SRC_DIRS],
+    ] + ["$(rootpaths //csrc/fsla/src/%s:header_selfcheck_units)" % directory for directory in HEADER_DIRS],
+    data = ["//csrc/fsla/src/%s:cuh" % directory for directory in HEADER_DIRS] + ["//csrc/fsla/src/%s:header_selfcheck_units" % directory for directory in HEADER_DIRS],
     tool = "//tools:header_selfcheck.py",
 )
 

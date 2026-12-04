@@ -1,11 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/specs/kernels/planning-launch.md): its workspace's layout on
+"""THE CARRY'S PLANNING LAUNCH (docs/specs/kernels/planning-launch.md): its workspace's layout on
 the host, no GPU (`plan_tool --carry-plan`, the header's `carry_plan_layout`), and on a card the launch itself: the record is
 the host's search of the same cell (`plan_tool --carry-carve`, the same work function, the read heads' densities their mean),
 every range word is the OR of its range's mask words at the record's tile (a read head's its own, an absent head's every token
 live), the flag words are left zero, a second call over the same workspace writes the same, and the op refuses a call outside
-its contract by name.
+its contract by name. The launch's tests are owed while the planning launch's kernel is not built.
 
 Symbols: ``w`` a level's digits, ``t`` a tile's extent on it, ``words`` a range's token words (the call's rounded up to whole
 windows), ``G`` the read heads a write head."""
@@ -179,6 +179,7 @@ CELLS = [
 
 
 @pytest.mark.cuda
+@pytest.mark.requires_kernel("carry_plan")
 @pytest.mark.parametrize("name, widths, write, read, tokens, dv", CELLS, ids=[c[0] for c in CELLS])
 @pytest.mark.parametrize("writers", [-1, 1])
 def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, widths, write, read, tokens, dv, writers):
@@ -215,6 +216,7 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
 
 
 @pytest.mark.cuda
+@pytest.mark.requires_kernel("carry_plan")
 @pytest.mark.parametrize("change, match", [
     (dict(dv=48), "channel share"),
     (dict(heads=[3, 2]), "read heads a write head"),
@@ -222,23 +224,10 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
     (dict(tokens=0), "a token or more"),
 ])
 def test_a_call_outside_the_launchs_contract_is_refused_by_name(change, match):
-    from fsla.ops._ext import extension
+    from fsla.ops.carry_plan import plan_carry
 
     masks, density = _cell([256, 256], "sd", ("ds",), 4096)
     call = dict(widths=[256, 256], heads=[1, 1], tokens=4096, inner=1, dv=64) | change
-    present = _present(masks)
-    workspace = torch.zeros(1 << 22, dtype=torch.uint8, device="cuda")
     with pytest.raises(RuntimeError, match=match):
-        extension().carry_plan(
-            [m for _, m in present],
-            [s for s, _ in present],
-            call["widths"],
-            call["heads"],
-            call["tokens"],
-            call["inner"],
-            call["dv"],
-            -1,
-            density,
-            workspace,
-            list(_descriptor([256, 256], 1, 4096, 64).words),
-        )
+        plan_carry(masks, density, call["widths"], call["heads"], call["tokens"], call["inner"], call["dv"],
+                   _descriptor([256, 256], 1, 4096, 64))

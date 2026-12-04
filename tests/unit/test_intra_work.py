@@ -1,9 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE INTRA'S GEOMETRY AND WORK, on the host (csrc/fsla/src/intra/intra_kernel.cuh, measure/floors/intra_work.py;
-docs/specs/kernels/intra.md): the CTAs' pairs of items and their trips cover every pair of a window whose writer is not
-after its reader exactly once, over every read head, a partial window and a partial row tile; the work function prices
-the kernel's own steps and bytes; the op's law is the kernel's. No GPU."""
+"""THE INTRA'S GEOMETRY AND WORK, on the host (measure/floors/intra_work.py; docs/specs/kernels/intra.md): the CTAs' pairs
+of items and their trips cover every pair of a window whose writer is not after its reader exactly once, over every read
+head, a partial window and a partial row tile; the work function prices the kernel's steps and bytes; the op's law is the
+work function's. The intra's kernel is not built, so no kernel text binds the work function. No GPU."""
 from __future__ import annotations
 
 import json
@@ -18,16 +18,8 @@ sys.path.insert(0, str(ROOT / "measure" / "floors"))
 
 import intra_work  # noqa: E402
 
-KERNEL = (ROOT / "csrc" / "fsla" / "src" / "intra" / "intra_kernel.cuh").read_text()
 
-
-def _constant(name: str) -> int:
-    return int(re.search(rf"constexpr int {name} = (\d+);", KERNEL).group(1))
-
-
-def test_the_work_functions_geometry_is_the_kernels():
-    assert _constant("kTripTokens") == intra_work.TRIP_TOKENS and _constant("kChunkBlocks") == intra_work.CHUNK_BLOCKS
-    assert _constant("kSliceChannels") == intra_work.SLICE_CHANNELS and _constant("kConsumers") == intra_work.CONSUMERS
+def test_the_work_functions_window_is_the_arms():
     arms = (ROOT / "csrc" / "fsla" / "src" / "intra" / "arms.bzl").read_text()
     assert f'"window": [{intra_work.WINDOW}]' in arms
 
@@ -122,10 +114,6 @@ def test_the_weight_is_in_the_operands_units():
     levels_h = (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "levels.h").read_text()
     top = int(re.search(r"\bkRowTop = (\d+);", levels_h).group(1))
     assert top == quant.AMP_LEVELS, "the kernels' digit top is the format's"
-    assert "w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;" in KERNEL, "the unit at the first level's conversion"
-    host = (ROOT / "csrc" / "fsla" / "src" / "intra" / "intra.cu").read_text()
-    assert "a.unit = 1.0f;" in host, "the host forms the unit"
-    assert "a.unit *= 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);" in host, "a level's unit kRowTop^-2"
 
     torch.manual_seed(0)
     for widths in ((16,), (64, 16), (16, 32, 16), (16, 16, 16, 16)):

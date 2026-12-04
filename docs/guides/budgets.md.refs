@@ -4,5 +4,4 @@
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "6225c616b9975d17", "target": "docs/guides/registers.md#budgeted-per-phase"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/instruction-budget.md"}
-{"pinned_at": "d12197ade0a8", "reviewed": true, "sha256": "", "target": "tools/budgets/carry.json"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/region_ledger.py"}

@@ -18,8 +18,8 @@ fold's by the write side's, the readout's by the read side's, and the image a fo
 two FOLD warpgroups each holding half the box's fp32 state in its accumulators for the call; one READOUT warpgroup over
 both halves' images; a light SUPPLY of four warps ([supply](carry-supply.md)). A warpgroup's registers are set once, at
 its role's head: <a id="register-split"></a>184 a thread for each fold, 80 for the readout and 64 for the supply at the
-64-channel share; at the 32-channel share 192, 64 and 64 (the readout's sums half as many, a fold's den twice: its blocks;
-`carry_entry.cuh`'s `Split`), adjustable if needed, the folds' accumulators set aside before anything else of a fold is
+64-channel share; at the 32-channel share 192, 64 and 64 (the readout's sums half as many, a fold's den twice: its
+blocks), adjustable if needed, the folds' accumulators set aside before anything else of a fold is
 written, so that every other component is built against what is left. <a id="register-budget"></a>THE REGISTER BUDGET A
 PHASE, a thread's peak live against its role's line, the line being the split: a FOLD holds the box's state for the call
 (128 accumulators, and the den's 2 a block where the slice computes it: 8 at the 64-channel share, 16 at 32), two A
@@ -44,16 +44,16 @@ named tile holds of what the CTA's budget leaves after the image and the tables,
 ([pipelines](../../rules/kernels/pipelines.md#depth)). <a id="self-pipelined"></a>THE TWO FOLD WARPGROUPS DO NOT TAKE TURNS on the
 tensor pipe: each warp pipelines itself, its next operands preloaded while its steps run.
 
-<a id="budget"></a>THE BUDGET is `tools/budgets/carry.json`: each component's SASS instructions in each arm's kernel by warpline's classes, read
-from the shipped build, and who runs each line how often. <a id="the-stamps"></a>THE STAMPS (docs/specs/measurement/stamps.md): in the stamped
+<a id="budget"></a>THE BUDGET is each component's SASS instructions in each arm's kernel by warpline's classes, read from the shipped
+build, and who runs each line how often ([budgets](../../guides/budgets.md)). <a id="the-stamps"></a>THE STAMPS (docs/specs/measurement/stamps.md): in the stamped
 variant each warp stamps the CTA's prologue, its role's phase (`fold`, `read`, `supply`) after the plan is read and, inside the phase, in the call's
 middle eight windows (a record of every window is too heavy to store), a window at a time, its regions, waits and arrivals: a fold's setup, entry
 and exit, its wait at the image read, its publish, and a slot's wait at its full barrier and the slot; the readout's wait at the image ready, and a
 slot's wait, the slot and its adds; a supply warp's waits at its slots' empty barriers (its consumer's releases), its waits for its copies (every
 copy it committed: the next range words and the slots' copies before them), and a slot's close and its hand-over. The cursor is parked in the
-tables' slack across the role's body and each group of stamps takes it back and parks it again (the probe, carry_stamps.cuh), so the cursor holds no
+tables' slack across the role's body and each group of stamps takes it back and parks it again (the probe, in its stamps header), so the cursor holds no
 register at the folds' 184; a group the row has no room for is not stamped, the launch's end kept. The shipped build compiles no probe call
-(`FSLA_CARRY_STAMP`): even a call that does nothing moves ptxas's allocation. The sites, names and barriers are carry_stamps.cuh's.
+(`FSLA_CARRY_STAMP`): even a call that does nothing moves ptxas's allocation. The sites, names and barriers are its stamps header's.
 
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
 groups (a wait_group of N above 0) so the next work overlaps the steps in flight; programmatic dependent launch

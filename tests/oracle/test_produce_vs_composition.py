@@ -68,6 +68,7 @@ def _reference(layer, x):
     return weights, routes, v, wide, (read, write)
 
 
+@pytest.mark.requires_kernel("produce")
 @pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
 def test_every_plane_of_the_launch_is_the_compositions(name, alpha, shape):
     layer, x = _layer(_routings(alpha)[name], shape)
@@ -105,6 +106,7 @@ def _planes(made):
             *made.masks.tensors(), made.values, made.density]
 
 
+@pytest.mark.requires_kernel("produce")
 @pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
 def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha, shape):
     """With a gradient on the forward writes the lo byte, the signed residual at 254 (docs/specs/precision/formats.md): ``(hi +

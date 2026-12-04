@@ -1,9 +1,10 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PRODUCER'S WORK FUNCTION (measure/floors/produce_work.py) on its perf cell by hand, its geometry held to the kernel's
-headers (csrc/fsla/src/produce/), the jobs and planes of a tied and a grouped routing, the solve's issue from its passes, its
-refusals by name, and its floor through warpline's on the H100's card, composed by warpline's composers. No GPU: nothing is
-built; the perf cell's passes are the host model's (measure/floors/produce_solve.py)."""
+"""THE PRODUCER'S WORK FUNCTION (measure/floors/produce_work.py) on its perf cell by hand, the jobs and planes of a tied and a
+grouped routing, the solve's issue from its passes, its refusals by name, and its floor through warpline's on the H100's
+card, composed by warpline's composers. No GPU: nothing is built; the perf cell's passes are the host model's
+(measure/floors/produce_solve.py). The producer's kernel is not built, so no kernel header binds the work function's
+geometry."""
 from __future__ import annotations
 
 import json
@@ -26,10 +27,6 @@ import produce_work  # noqa: E402
 if dev_config.warpline_python() is not None:
     sys.path.insert(0, dev_config.warpline_python())
 
-sys.path.insert(0, str(ROOT))
-
-from tests.unit.test_produce_plan_facts import _constant  # noqa: E402
-
 PERF_CELL = "layer-alt-entmax1.5-256x256-T65536-h4"
 
 
@@ -50,17 +47,6 @@ def stated(cell: dict, passes: int) -> list[dict]:
 def composed(cell: dict, passes: int | None = None) -> dict:
     """The work on `cell`: at its host-modelled passes, or every warp at `passes`."""
     return produce_work.composition(cell, produce_solve.job_passes(cell) if passes is None else stated(cell, passes))
-
-
-def test_the_geometry_is_the_kernels():
-    for name, value in (("kTileTokens", produce_work.TILE_TOKENS), ("kGroupTokens", produce_work.GROUP_TOKENS),
-                        ("kKStep", produce_work.K_STEP), ("kLine", produce_work.LINE), ("kWideBox", produce_work.WIDE_BOX),
-                        ("kNarrowBox", produce_work.NARROW_BOX), ("kMostColumns", produce_work.MOST_COLUMNS),
-                        ("kWidestStep", produce_work.WIDEST_STEP), ("kWordTokens", produce_work.WORD_TOKENS)):
-        assert _constant("produce/produce.cuh", name) == value, name
-    assert _constant("produce/produce.cuh", "kGroupThreads") == 32 * produce_work.GROUP_WARPS
-    assert _constant("produce/solve.cuh", "kNarrowest") == produce_work.NARROWEST
-    assert _constant("common/plan/levels.h", "kRowBlockDigits") == produce_work.BLOCK_DIGITS
 
 
 #: THE PERF CELL BY HAND: B 1, T 65,536, H_w 4, hidden 256 (4 stages a job), widths (256, 256), d_v 64, G 1 untied: 5 jobs

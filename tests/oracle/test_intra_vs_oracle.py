@@ -81,6 +81,7 @@ def ref(routes, values):
     return num, den, magnitude
 
 
+@pytest.mark.requires_kernel("intra")
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_intra_numerator_is_the_fp64_reference(spec):
     """Every token and channel of ``num`` over the whole call, in the recurrence's units, against the within-window
@@ -91,6 +92,7 @@ def test_the_intra_numerator_is_the_fp64_reference(spec):
                        cell=Cell(magnitudes=magnitude))
 
 
+@pytest.mark.requires_kernel("intra")
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_intra_denominator_is_the_fp64_reference(spec):
     """Every token's ``den`` over the whole call, in the recurrence's units, against the within-window term's denominator: the
@@ -100,6 +102,7 @@ def test_the_intra_denominator_is_the_fp64_reference(spec):
     assert_slots_close(in_truth(den, routes), den_ref, rule=INTRA_DEN, what=f"{spec.name} den", cell=Cell(magnitudes=den_ref))
 
 
+@pytest.mark.requires_kernel("intra")
 def test_the_intra_adds_into_the_planes_it_is_given():
     """THE SAME PLANE AS THE CARRY: the intra adds into what the planes hold, never overwrites it -- a slot is one
     item's, added once, so a launch into planes of ones is bit for bit a launch into zeros plus one (the same fp32 add
@@ -111,6 +114,7 @@ def test_the_intra_adds_into_the_planes_it_is_given():
     assert torch.equal(den1, den0 + 1.0)
 
 
+@pytest.mark.requires_kernel("intra")
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     """THE RULE HAS TEETH on the intra's numerator: on a real cell over two windows the kernel's output passes, and a
     wiped median slot and the smallest slots moved past their allowance fail."""

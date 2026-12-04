@@ -45,7 +45,20 @@ def test_every_sanitizer_row_the_declaration_names_launches_a_real_test():
         assert rows[family][1] and coverage.test_node_exists(rows[family][0]), family
 
 
-def test_an_owed_obligation_is_backlog_and_not_a_finding():
+def _declared(tmp_path, monkeypatch, kernel: str, **entries) -> None:
+    """The tree's declaration with `kernel`'s entries changed, read from a copy in place of the tree's."""
+    import json
+
+    blob = json.loads(coverage.DECLARATION.read_text())
+    blob["kernels"][kernel] |= entries
+    copy = tmp_path / "coverage.json"
+    copy.write_text(json.dumps(blob))
+    monkeypatch.setattr(coverage, "DECLARATION", copy)
+
+
+def test_an_owed_obligation_is_backlog_and_not_a_finding(tmp_path, monkeypatch):
+    assert not any("owes" in f for f in coverage.findings())
+    _declared(tmp_path, monkeypatch, "sm_clock_kernel", budget={"owed": "a budget not yet read"})
     assert not any("owes" in f for f in coverage.findings())
     assert any("budget" in line for line in coverage.owed())
 
@@ -60,16 +73,16 @@ def test_the_static_manifest_and_the_stamps_are_never_owed():
     assert coverage._check("k", "manifest", "//:library", "at", {}) != []
 
 
-def test_a_kernels_stamps_are_its_place_in_the_stamped_variants_clock_gate(monkeypatch):
+def test_a_kernels_stamps_are_its_place_in_the_stamped_variants_clock_gate(tmp_path, monkeypatch):
+    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel",))
     assert coverage._check("decode_step_kernel", "stamps", "//:library_stamped", "at", {}) == []
     assert coverage._check("sm_clock_kernel", "stamps", "//:library_stamped", "at", {}) != []
-    #: a stamped kernel the clock gate does not list is refused, so is a listed kernel the declaration does not point at
-    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel",))
-    assert any("`carry_plan_kernel`'s stamps point at the stamped variant" in f for f in coverage.findings())
-    monkeypatch.setattr(
-        coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel", "sm_clock_kernel")
-    )
+    #: a listed kernel the declaration does not point at is refused, so is a stamped kernel the clock gate does not list
+    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("sm_clock_kernel",))
     assert any("`sm_clock_kernel` is a stamped kernel of the clock gate" in f for f in coverage.findings())
+    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ())
+    _declared(tmp_path, monkeypatch, "sm_clock_kernel", stamps="//:library_stamped")
+    assert any("`sm_clock_kernel`'s stamps point at the stamped variant" in f for f in coverage.findings())
 
 
 def test_the_clock_gates_stamped_kernels_are_the_declarations_stamped_kernels():
@@ -109,8 +122,8 @@ def test_the_unit_integration_layout_and_first_run_pointers_are_of_their_kind():
     assert coverage._check("k", "integration", here, "at", {}) != []  # a unit test is no integration test
     assert coverage._check("k", "integration", "tests/integration/test_layer.py", "at", {}) == []
     assert coverage._check("k", "integration", "tests/integration/test_gone.py", "at", {}) != []
-    round_trip = ("tests/unit/test_carry_components_device.py::"
-                  "test_the_images_place_is_a_bijection_on_the_boxs_leaves_and_round_trips_both_tilings")
+    round_trip = ("tests/unit/test_state_page_layout.py::"
+                  "test_the_codec_places_each_field_where_the_accessor_says_and_round_trips")
     assert coverage._check("k", "layout", round_trip, "at", {}) == []
     assert coverage._check("k", "layout", here, "at", {}) != []                               # a file, not a round-trip test
     assert coverage._check("k", "first_run", "//tests:oracle", "at", {}) == []

@@ -1,2 +1,2 @@
 {"python": "3.11"}
-{"pinned_at": "136ef0c94417", "reviewed": true, "sha256": "c355c50dcc38c62e", "target": "fsla/ops/readout.py::readout"}
+{"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "602079cd86e03137", "target": "fsla/ops/readout.py::readout"}

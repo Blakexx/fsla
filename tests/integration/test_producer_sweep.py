@@ -30,6 +30,7 @@ def _write_density(routes) -> float:
     return sum(int((r != 0).sum()) for r in rows) / sum(r.numel() for r in rows)
 
 
+@pytest.mark.requires_kernel("produce")
 def test_the_logit_gain_sweeps_the_realized_density():
     import dataclasses
 

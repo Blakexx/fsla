@@ -113,6 +113,7 @@ def check(spec, routes, values, num, _den, entry, _exit):
     assert_slots_close(in_truth(num, routes), want, rule=CARRY_NUM, what=f"{spec.name} num", cell=cell)
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry")
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_inter_numerator_is_the_fp64_reference(spec):
     """Every token and channel of ``num`` over the whole call, in the recurrence's units, against the inter term's
@@ -120,6 +121,7 @@ def test_the_inter_numerator_is_the_fp64_reference(spec):
     check(spec, *run(spec))
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry")
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_inter_denominator_is_the_fp64_reference(spec):
     """Every token's ``den`` over the whole call, in the recurrence's units, against the inter term's denominator."""
@@ -128,6 +130,7 @@ def test_the_inter_denominator_is_the_fp64_reference(spec):
     assert_slots_close(in_truth(den, routes), want, rule=CARRY_DEN, what=f"{spec.name} den", cell=cell)
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry")
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     """THE RULE HAS TEETH on the carry's numerator: on a real cell the kernel's output passes, and a wiped median slot
     and the smallest slots moved past their allowance fail."""
@@ -139,6 +142,7 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     assert_planted_errors_fail(in_truth(num, routes), want, rule=CARRY_NUM, what=f"{spec.name} num", cell=cell)
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry")
 @pytest.mark.parametrize("spec", CARRIED, ids=[c.name for c in CARRIED])
 def test_the_exit_state_is_the_fp64_reference(spec):
     """A carried cell's state at exit, every leaf's channels and mass as its planes hold them, against the recurrence's
@@ -149,6 +153,7 @@ def test_the_exit_state_is_the_fp64_reference(spec):
     assert_slots_close(exit_.materialize().double(), want, rule=CARRY_STATE, what=f"{spec.name} state", cell=cell)
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry")
 def test_a_value_width_off_the_piece_is_refused_by_the_kernel_by_name():
     """A ``d_v`` off the kernel's 8-channel piece is not built (docs/specs/interface/two-contracts.md#unaligned-edge):
     values of 39 channels are refused before any launch, naming the width: by the call's descriptor (the prefill

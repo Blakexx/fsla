@@ -93,22 +93,14 @@ fsla_extension(
         "//csrc/fsla:%s_declarations" % family
         for family in ARM_FAMILIES
     ] + [
-        "//csrc/fsla:carry_arm_set",
-        "//csrc/fsla:carry_plan_arm_set",
-        "//csrc/fsla:intra_arm_set",
-        "//csrc/fsla:produce_arm_set",
-        "//csrc/fsla:readout_arm_set",
+        "//csrc/fsla:%s_arm_set" % family
+        for family in ARM_FAMILIES
+    ] + [
         "//csrc/fsla:registration",
-        "//csrc/fsla/src/carry:units",
-        "//csrc/fsla/src/carry_plan:units",
         "//csrc/fsla/src/common:runtime",
         "//csrc/fsla/src/common:stamp_unit",
         "//csrc/fsla/src/common:units",
         "//csrc/fsla/src/common/plan:runtime",
-        "//csrc/fsla/src/decode:units",
-        "//csrc/fsla/src/intra:units",
-        "//csrc/fsla/src/produce:units",
-        "//csrc/fsla/src/readout:units",
     ],
 )
 
@@ -237,7 +229,9 @@ genrule(
     name = "readme_generated",
     srcs = [
         "README.md",
+        "//bazel:arms.bzl",
         "//hardware:registry",
+        "//tools:arm_families.py",
         "//tools:toolchains.py",
         "@fsla_devtools//pins:cuda_toolkit_pin.json",
     ],
@@ -284,7 +278,9 @@ genrule(
     name = "support_generated",
     srcs = [
         "docs/specs/platform/support.md",
+        "//bazel:arms.bzl",
         "//hardware:registry",
+        "//tools:arm_families.py",
         "//tools:toolchains.py",
         "@fsla_devtools//pins:cuda_toolkit_pin.json",
     ],

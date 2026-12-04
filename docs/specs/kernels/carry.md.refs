@@ -1,5 +1,5 @@
 {"python": "3.11"}
-{"pinned_at": "f80cdfa11829", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_entry.cuh::Split"}
+{"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "", "target": "docs/guides/budgets.md"}
 {"pinned_at": "52a703f0f220", "reviewed": true, "sha256": "9656e7b6fbdcae7f", "target": "docs/rules/kernels/pipelines.md#depth"}
 {"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "", "target": "docs/specs/interface/operands.md"}
 {"pinned_at": "97284622213c", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}
@@ -9,4 +9,3 @@
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-supply.md"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "590c873c05a75004", "target": "tests/oracle/fixtures.py::carry_rule_cells"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "568ece3ba2b64a92", "target": "tests/oracle/tolerances.py::CARRY_NUM"}
-{"pinned_at": "571f736565c4", "reviewed": true, "sha256": "", "target": "tools/budgets/carry.json"}

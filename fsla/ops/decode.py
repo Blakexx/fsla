@@ -15,6 +15,9 @@ check (docs/specs/kernels/decode.md).
 
 THE STATE IS THE DENSE PLANE: every atom of the leaf space is a page of it, in the state's own level order, addressed
 by its atom index (docs/specs/state/format.md).
+
+THE KERNEL IS NOT BUILT: :func:`step` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`), and :func:`arms`
+names none.
 """
 
 from __future__ import annotations
@@ -24,17 +27,15 @@ from dataclasses import dataclass
 import torch
 
 from fsla.engine.plan import DecodeLaunch
-from fsla.ops._ext import extension
+from fsla.ops._ext import not_built
 from fsla.ops.constants import READOUT_EPS
 
 __all__ = ["DecodeScratch", "arms", "fold_levels", "guard_no_grad", "step"]
 
 
 def arms() -> tuple[tuple[int, int, int], ...]:
-    """The decode arms THIS BINARY carries, as ``(d_v, D, group)`` rows: the whole declared matrix (``2 x 4 x 4`` = 32
-    rows) for a full build, the arms a narrowed contract reaches for an iteration build
-    (``docs/guides/building.md#narrowed``)."""
-    return tuple((int(dv), int(d), int(g)) for dv, d, g in extension().fsla_decode_arms())
+    """The decode arms THIS BINARY carries, as ``(d_v, D, group)`` rows: none, its kernel is not built."""
+    return ()
 
 
 @dataclass(slots=True)
@@ -94,13 +95,4 @@ def step(  #: reserved: ``ctas`` is a gate's forced CTA count (None: the launch'
 ) -> torch.Tensor:
     """THE STEP, in ONE launch, in place on ``launch.operands.state_plane``: ``y`` bf16 ``[B, 1, H, d_v]`` over the query
     heads (docs/specs/kernels/decode.md)."""
-    op = launch.operands
-    scratch = launch.workspace.scratch
-    #: the read side's rows are tile-major ``[B, H, 1, ceil(width / 16), 64, 16]``: its sequences and query heads lead
-    B, H = op.read[0].shape[:2]
-    d_v = op.v.shape[-1]
-    y = extension().fsla_decode_forward(
-        read=list(op.read), write=list(op.write), read_scale=list(op.read_scale), write_scale=list(op.write_scale),
-        v=op.v, state=op.state_plane, yacc=scratch.yacc, queue=scratch.queue,
-        ctas=-1 if ctas is None else ctas, eps=eps, descriptor=list(launch.descriptor.words))
-    return y.view(B, H, 1, d_v).permute(0, 2, 1, 3)
+    not_built("decode")

@@ -167,7 +167,7 @@ import fsla
 from fsla.ops import _ext
 try:
     _ext.extension()
-    print("LOADED", sorted(map(tuple, _ext.extension().fsla_decode_arms())))
+    print("LOADED", _ext.extension().fsla_call_facts("decode"))
 except ImportError as e:
     print("REFUSED", str(e).splitlines()[0], "|", [l.strip() for l in str(e).splitlines() if "pip install" in l])
 """
@@ -175,7 +175,7 @@ except ImportError as e:
 
 def check(wheels: Path) -> int:
     """A scratch venv over this interpreter's torch: `fsla` alone refuses a kernel naming the extra, and with
-    `fsla-cu13` beside it the binary loads and names its decode arms."""
+    `fsla-cu13` beside it the binary loads and names the decode kernel's call facts."""
     (core,) = wheels.glob("fsla-*-py3-none-any.whl")
     (plugin,) = wheels.glob(f"{PLUGIN}-*.whl")
     torch_site = Path(subprocess.run([sys.executable, "-c", "import torch, pathlib; print(pathlib.Path(torch.__file__)"

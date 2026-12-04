@@ -50,8 +50,7 @@ GROUP_WARPS = 4
 K_STEP = 64
 K_SLICES = K_STEP // 16
 LINE = K_STEP * BF16
-#: FIXED by produce.cuh's copies: a job's weight rows in boxes of 64 (a class from 64) or 16, the gain's one 16-row box
-WIDE_BOX = 64
+#: FIXED by the producer's copies: a narrow box of 16 weight rows (the gain's one box)
 NARROW_BOX = 16
 #: FIXED by solve.cuh and produce.cuh: the width classes from 16 by doublings to 256, a step at most 64 columns wide
 NARROWEST = 16

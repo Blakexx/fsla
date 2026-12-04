@@ -72,6 +72,7 @@ def oracle(routes, values, entry=None):
                       None, initial_state=entry, output_final_state=True)
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry", "intra", "readout")
 @pytest.mark.parametrize("spec", CELLS)
 def test_the_op_matches_the_fp64_oracle(spec):
     """``y`` of a stateless call, every token and channel, against the recurrence's readout and its envelope."""
@@ -83,6 +84,7 @@ def test_the_op_matches_the_fp64_oracle(spec):
                        cell=prefill_readout_cell(routes, values, want_y))
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry", "intra", "readout")
 @pytest.mark.parametrize("spec", CELLS)
 def test_the_op_hands_back_the_fp64_state(spec):
     """A stateful call binds the state and hands back the recurrence's final state, leaf by leaf in canonical order
@@ -95,6 +97,7 @@ def test_the_op_hands_back_the_fp64_state(spec):
                        cell=prefill_state_cell(routes, values, want_state))
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry", "intra", "readout")
 def test_a_chained_call_equals_one_long_call():
     """THE STATE IS THE WHOLE CONTRACT of a chunked prefill: two calls over the halves, one state between them, give
     the long call's readout and final state, each against the oracle's one long run; the second half's readout also
@@ -115,6 +118,7 @@ def test_a_chained_call_equals_one_long_call():
                        cell=prefill_state_cell(routes, values, want_state))
 
 
+@pytest.mark.requires_kernel("carry_plan", "carry", "intra", "readout")
 def test_the_rule_fails_planted_errors_on_the_ops_own_output():
     """THE RULE HAS TEETH on the op's readout: on a real cell over two windows the op's output passes, and a wiped
     median slot and the smallest slots moved past their allowance fail."""

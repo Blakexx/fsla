@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY, as a caller reaches it (csrc/fsla/src/carry/carry.cu, docs/specs/kernels/carry.md): every pair whose write
+"""THE CARRY, as a caller reaches it (docs/specs/kernels/carry.md): every pair whose write
 fell in a strictly earlier window than its read, from the state the call enters with -- the inter term of the prefill's
 composition (:mod:`fsla.ops.prefill`).
 
@@ -17,14 +17,16 @@ window and its state's form), refusing operands of another form. The output line
 the same plane for an update in place) the box each stores at exit: planes of the dense state's page format in its leaf
 order (:mod:`fsla._state`); a call with neither runs from a zero state and stores none.
 
+THE KERNEL IS NOT BUILT: :func:`carry` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`, naming the planning
+launch and the carry its one extension call runs).
+
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """
 from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import call_passes, extension
-from fsla.ops.carry_plan import plan_workspace, present_masks
+from fsla.ops._ext import extension, not_built
 
 __all__ = ["carry", "sm_clock_ghz"]
 
@@ -40,22 +42,7 @@ def carry(routes, values, masks, density, descriptor, state_in=None, state_out=N
     cells'. ``workspace`` is the planning launch's, zeroed (:func:`fsla.ops.carry_plan.plan_workspace`, the prefill's
     call builds it); None makes one. ``descriptor`` is the call's (:class:`fsla.ops.descriptor.Descriptor`, the prefill's:
     `fsla.engine.prefill_call.descriptor_of`), whose arm the planning launch's and the carry's matchers pick."""
-    from fsla._state import level_order
-
-    B, T, H, H_w = routes.batch, routes.tokens, routes.heads, routes.write_heads
-    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
-    values = values.contiguous()
-    num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
-    den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)
-    tensors, slots, masked = present_masks(masks)
-    if workspace is None:
-        workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
-    for _ in call_passes():
-        extension().carry(tensors, slots, [block.data for block in routes.read], [block.data for block in routes.write],
-                          [block.scale for block in routes.write], widths, values, density,
-                          level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in, state_out,
-                          workspace, num, den, list(descriptor.words))
-    return num, den
+    not_built("carry_plan", "carry")
 
 
 def sm_clock_ghz() -> float | None:

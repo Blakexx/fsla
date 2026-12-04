@@ -35,9 +35,7 @@ filegroup(
     name = "carry",
     srcs = [
         "carry.py",
-        "//fsla:_state",
         ":_ext",
-        ":carry_plan",
         ":init",
     ],
 )
@@ -135,7 +133,6 @@ filegroup(
         "//fsla/routing:masks",
         "//fsla/routing:producer",
         "//fsla/routing:projection",
-        "//fsla/routing:quant",
         "//fsla/routing:side_gain",
         ":_ext",
         ":descriptor",

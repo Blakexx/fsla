@@ -1,7 +1,7 @@
-"""THE `src/intra` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check units (csrc/fsla/src.bzl)."""
+"""THE `src/intra` SOURCES: the family's arm key and rows (`arms.bzl`); its kernel is not built, so the directory holds no unit and no
+header (csrc/fsla/src.bzl's `HEADER_DIRS` does not name it)."""
 
 load("//bazel:defs.bzl", "tree_part")
-load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -11,22 +11,6 @@ exports_files(glob(["*"], exclude = ["BUILD.bazel"]))
 filegroup(
     name = "sources",
     srcs = glob(["*"], exclude = ["BUILD.bazel"]),
-)
-
-#: the directory's headers, under the include roots `//csrc/fsla:headers` names
-filegroup(
-    name = "headers",
-    srcs = glob(["*.h", "*.cuh"], allow_empty = True),
-)
-
-#: the dispatch unit; the family's arms are the units `//csrc/fsla:intra_arm_set` builds
-cuda_src_units(
-    name = "units",
-    srcs = glob(["*.cu"]),
-)
-
-header_units(
-    headers = glob(["*.cuh"], allow_empty = True),
 )
 
 #: this package's part of the tree the checks read

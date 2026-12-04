@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE INTRA, as a caller reaches it (csrc/fsla/src/intra/intra.cu, docs/specs/kernels/intra.md): every pair of a window
+"""THE INTRA, as a caller reaches it (docs/specs/kernels/intra.md): every pair of a window
 whose writer is not after its reader, over the bundle, its sums added into the carry's fp32 output planes -- the intra
 term of the prefill's composition (:mod:`fsla.ops.prefill`).
 
@@ -12,13 +12,16 @@ docs/specs/interface/two-contracts.md) and launches the arm the intra's matcher 
 no mask, no density and no state. Its sums leave each reader's factor ``r`` out, as the carry's do
 (:func:`fsla.ops.readout.readout` applies it).
 
+THE KERNEL IS NOT BUILT: :func:`intra` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`), and :func:`arms`
+names none.
+
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """
 from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import extension
+from fsla.ops._ext import not_built
 
 #: THE KERNEL'S SHAPE LAW (docs/specs/kernels/intra.md#contract): the levels, a level's widths, the value width's granule
 #: (its edges' 8-channel piece; its tile the stored width, the state's 32-channel group) and its most.
@@ -40,10 +43,7 @@ def intra(routes, values: torch.Tensor, num: torch.Tensor, den: torch.Tensor, de
     launches it dependent on the stream's last launch, the prefill's carry (:func:`fsla.ops.prefill.prefill`): it starts
     once every
     carry CTA has, on the SMs the carry leaves (docs/specs/kernels/intra.md#own-kernel); else after it."""
-    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
-    extension().intra([block.data for block in routes.read], [block.data for block in routes.write],
-                      [block.scale for block in routes.write], widths, values, num, den, bool(dependent),
-                      list(descriptor.words))
+    not_built("intra")
 
 
 def reads(widths, d_v: int) -> bool:
@@ -55,5 +55,5 @@ def reads(widths, d_v: int) -> bool:
 
 
 def arms() -> list[list[int]]:
-    """The arms this binary carries, the family's rows ``(channels, window)``."""
-    return [list(row) for row in extension().fsla_intra_arms()]
+    """The arms this binary carries, the family's rows ``(channels, window)``: none, its kernel is not built."""
+    return []

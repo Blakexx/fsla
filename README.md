@@ -20,7 +20,9 @@ Paper: *(link on publication)* · Citation: [below](#citation)
 
 Hopper (`sm_90a`) is the one architecture built; an architecture that is not built refuses to build and refuses to load
 ([`docs/specs/platform/targets.md`](docs/specs/platform/targets.md)). What each kernel accepts is the generated table
-below. A prefill call of a value width its kernels do not build yet is refused by name, and no call carrying a gradient runs.
+below. No kernel is built: a call of the producer's, the prefill's (the planning launch, the carry, the intra, the readout)
+or decode's is refused by name (`fsla.ops._ext.KernelNotBuilt`), and the fp64 oracle (`fsla.naive_fsla`) stands. A prefill call of a value width its kernels do not build is refused by name, and no call carrying a
+gradient runs.
 
 ## What the interface looks like
 
@@ -118,10 +120,10 @@ Every fact of every kernel's contract, value by value, is [`docs/specs/platform/
 <!-- BEGIN GENERATED: tools/supported.py -->
 | Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |
 |---|---|---|---|---|---|---|---|
-| `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
-| `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128 | -- | CUDA 13.5 | built |
-| `produce` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
-| `produce_backward` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
+| `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | not built |
+| `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128 | -- | CUDA 13.5 | not built |
+| `produce` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | not built |
+| `produce_backward` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | not built |
 <!-- END GENERATED: tools/supported.py -->
 
 An architecture that is not built refuses to load. Bringing one up is a measurement:

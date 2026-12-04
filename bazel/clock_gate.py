@@ -37,15 +37,8 @@ import toolchains  # noqa: E402
 CLOCK_KERNELS = ("sm_clock_kernel",)
 
 #: THE STAMPED KERNELS, each stamping its launch's edges (warpline's `mark` on a `Cursor`, behind `FSLA_STAMPED`) in the
-#: stamped variant: decode's step, the carry's planning launch and the carry
-STAMPED_KERNELS = (
-    "decode_step_kernel",
-    "carry_plan_kernel",
-    "carry_cta_kernel",
-    "produce_kernel",
-    "intra_kernel",
-    "readout_kernel",
-)
+#: stamped variant: none, no library kernel is built (a kernel joins once it is)
+STAMPED_KERNELS = ()
 
 _ARCH = re.compile(r"^\s*arch\s*=\s*(sm_\w+)")
 _FUNCTION = re.compile(r"^\s*Function\s*:\s*(\S+)")

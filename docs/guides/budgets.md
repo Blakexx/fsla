@@ -41,10 +41,6 @@ phase it composes is at its floor, sparse and dense.
 
 ## Checking it
 
-A budget line that counts a build's text, not a launch's trips (the carry's: `tools/budgets/carry.json`) is read from the shipped library's
-SASS by `bazel run //tools:budget_sass -- --so <the library's _C.abi3.so> --out tools/budgets/carry.json`, the region ledger's attribution
-with no profiler dump, and run again after a change to the carry's sources; its `trips` and `about` prose stay the file's own.
-
 `tools/region_ledger.py` attributes a launch's executed instructions to its components against the budget file, so a
 miss is a component and a form rather than a total: the profiler's SourceCounters of one launch mapped to source lines
 (the library builds carry `-lineinfo`); an inlined helper's instructions land on its own lines. It reads the one function

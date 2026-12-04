@@ -1,16 +1,16 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S UNITS, on the host (csrc/fsla/src/carry/: carry.cu, carry_fold.cuh, carry_read.cuh;
-docs/specs/kernels/carry.md#expansion-form): a coefficient as the kernel forms it -- its bytes' integer pairs, the token's
-factor (its scales' product times the digits' unit the host forms), one fused multiply-add, the second pair multiplied in,
-narrowed to bf16 -- is the oracle's product of dequantized levels (`tests/oracle/reference.py`'s leaf product) within a
-coefficient's share of the carry's rule, a reader's over its reader factor ``r`` (its scales left out of the sums,
-docs/specs/kernels/carry-readout.md#scales); and the state after one deposit, from a fresh state or from an entry in the
-operands' units, is the fp64 recurrence's in its channels and its mass. Without the unit a coefficient is ``255^D`` times
-the oracle's and a carried state mixes the entry's units with the deposits': both fail here. No GPU.
+"""THE CARRY'S UNITS, on the host (docs/specs/kernels/carry.md#expansion-form): a coefficient as the kernel forms it -- its
+bytes' integer pairs, the token's factor (its scales' product times the digits' unit the host forms), one fused
+multiply-add, the second pair multiplied in, narrowed to bf16 -- is the oracle's product of dequantized levels
+(`tests/oracle/reference.py`'s leaf product) within a coefficient's share of the carry's rule, a reader's over its
+reader factor ``r`` (its scales left out of the sums, docs/specs/kernels/carry-readout.md#scales); and the state after
+one deposit, from a fresh state or from an entry in the operands' units, is the fp64 recurrence's in its channels and
+its mass. Without the unit a coefficient is ``255^D`` times the oracle's and a carried state mixes the entry's units
+with the deposits': both fail here. No GPU.
 
-THE MODEL is the kernel's arithmetic transcribed (`coefficient_of`, `scales_product`, the host's unit), bound to the
-kernel's text by the lines it transcribes, so a change there is a change here."""
+THE MODEL is the expansion form's arithmetic (`coefficient_of`, `scales_product`, the host's unit); the carry's kernel is not
+built, so no kernel text binds it."""
 from __future__ import annotations
 
 import re
@@ -23,7 +23,6 @@ from tests.oracle import reference
 from tests.oracle.tolerances import CARRY_STATE_MAGNITUDE
 
 ROOT = Path(__file__).resolve().parents[2]
-CARRY = ROOT / "csrc" / "fsla" / "src" / "carry"
 
 #: one fp32 rounding, and a coefficient's share of the carry's rule (docs/specs/kernels/carry.md#oracle-rule): one bf16
 #: round to nearest and twenty fp32 roundings
@@ -103,23 +102,9 @@ def oracle_weights(blocks: list[quant.ScaledBlock], widths) -> torch.Tensor:
     return reference.leaf_product([b.dequantized().double() for b in blocks], widths)[0, :, 0]
 
 
-def test_the_kernel_text_is_the_model():
-    """The lines the model transcribes: the host's unit, the factor's multiply by it on both sides, the expansion's
-    form, and the row's top digit the format's."""
+def test_the_rows_top_digit_is_the_formats():
+    """The digits' unit the model forms is the planner's top digit (`common/plan/levels.h`'s `kRowTop`), the format's."""
     assert _top() == quant.AMP_LEVELS, "the kernels' digit top is the format's"
-    host = (CARRY / "carry.cu").read_text()
-    assert "unit /= plan::kRowTop;" in host and "a.unit = static_cast<float>(unit);" in host, "a level's unit kRowTop^-1"
-    fold, read = (CARRY / "carry_fold.cuh").read_text(), (CARRY / "carry_read.cuh").read_text()
-    assert "return ops::load_shared_f32(at) * unit;" in fold
-    assert "return (__uint_as_float(s.x) * __uint_as_float(s.y)) * unit;" in fold
-    assert "return ((__uint_as_float(s.x) * __uint_as_float(s.y)) * hi) * unit;" in fold
-    assert "float v = fmaf(__uint_as_float(pair[0] + kMagicBits), s, bias);" in fold
-    assert "if constexpr (kDepth >= 3) v *= __uint_as_float(pair[1] + kMagicBits) - kMagic;" in fold
-    assert "scales_product<F::kDepth>(row + f.scales, unit)" in fold, "the fold's factor"
-    assert "fold_slot<F, kMB, kDen>(s, f, block, at, word, a.unit);" in fold, "the fold's unit the host's"
-    assert "read_facts(f, a.unit, word.count)" in read, "the readout's factor, the host's unit"
-    assert "? unit\n                 : 0.0f;" in read, "a reader's factor the unit alone, a pad's zero"
-    assert "scales_product" not in read, "the readout reads no scale: its sums leave the reader factor out"
 
 
 def test_a_coefficient_is_the_oracles_product_of_levels():
