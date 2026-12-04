@@ -66,6 +66,7 @@ filegroup(
         "//fsla:interface",
         ":_ext",
         ":constants",
+        ":descriptor",
         ":init",
     ],
 )

@@ -8,6 +8,7 @@ The scratch is held one per sequence, weak on the state, keyed by the step's des
 from __future__ import annotations
 
 import gc
+from dataclasses import dataclass
 
 import pytest
 import torch
@@ -73,3 +74,33 @@ def test_the_scratch_reads_the_state_as_a_key_and_never_as_an_input():
     held = decode_step.scratch(_Poison(), "d64", 2, 8, 2, 65, "cpu")
     assert tuple(held.yacc.shape) == (16, 65) and held.yacc.dtype == torch.float32
     assert tuple(held.queue.shape) == (3 * 4 + 2,) and held.queue.tolist() == [0] * 8 + [-1] * 4 + [0, 0]
+
+
+@dataclass(frozen=True)
+class _Words:
+    """A hashable stand-in for a descriptor: its words and its device."""
+
+    words: tuple
+    device: int
+
+
+def test_the_launch_query_reads_the_planners_entry_into_named_facts(monkeypatch):
+    """`decode_launch` is a host-only query (no kernel): the entry's list is the arm's d_v, levels and group, the padding, then
+    `kDecodeMaxLevels` widths and as many stored levels (0 beyond the call's levels)."""
+    from types import SimpleNamespace
+
+    asked = []
+
+    def entry(words, device):
+        asked.append((words, device))
+        return [64, 2, 4, 2, 256, 128, 0, 0, 1, 0, 0, 0]
+
+    monkeypatch.setattr(bodies, "extension", lambda: SimpleNamespace(fsla_decode_launch=entry))
+    bodies.decode_launch.cache_clear()
+    descriptor = _Words(words=(7, 8, 9), device=1)
+    facts = bodies.decode_launch(descriptor)
+    assert asked == [([7, 8, 9], 1)]
+    assert (facts.d_v, facts.levels, facts.group, facts.pad) == (64, 2, 4, 2)
+    assert facts.widths == (256, 128, 0, 0) and facts.stored == (1, 0, 0, 0)
+    assert bodies.decode_launch(descriptor) is facts
+    bodies.decode_launch.cache_clear()

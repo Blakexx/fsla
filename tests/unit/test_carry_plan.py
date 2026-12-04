@@ -71,6 +71,56 @@ def test_a_ranges_words_are_the_calls_token_words_rounded_up_to_whole_windows(to
 
 
 # ------------------------------------------------------------------------------------------------ on a card
+class _HostExtension:
+    """The extension's host-only entry `carry_plan_bytes` as the planner's header computes it (`plan_tool --carry-plan`, at a
+    window of 1024 tokens), so the Python face is tested with no card: its arguments as the entry takes them, its bytes."""
+
+    calls: list
+
+    def __init__(self):
+        self.calls = []
+
+    def carry_plan_bytes(self, widths, masked, heads, tokens, device):
+        self.calls.append((widths, masked, heads, tokens, device))
+        assert all(type(x) is int for x in (*widths, *masked, *heads, tokens, device))
+        return _layout(widths, masked, heads, tokens)["bytes"]
+
+
+@pytest.mark.parametrize("widths, masked, heads, tokens", [
+    ((256, 256), (0b10, 0b01), (1, 1), 65536),
+    ((16, 16, 8), (0b101, 0b010), (8, 2), 1025),
+    ((256,), (0, 0), (1, 1), 1),
+])
+def test_the_workspace_is_zeroed_uint8_the_layouts_bytes_long(monkeypatch, widths, masked, heads, tokens):
+    from fsla.ops import carry_plan as face
+
+    host = _HostExtension()
+    monkeypatch.setattr(face, "extension", lambda: host)
+    monkeypatch.setattr(face, "device_index", lambda device: 3)
+    workspace = face.plan_workspace(list(widths), torch.tensor(masked).tolist(), torch.tensor(heads).tolist(), tokens,
+                                    "cpu")
+    assert workspace.dtype == torch.uint8 and workspace.dim() == 1
+    assert workspace.numel() == _layout(widths, masked, heads, tokens)["bytes"]
+    assert not workspace.any()
+    assert host.calls == [(list(widths), list(masked), list(heads), tokens, 3)]
+
+
+def test_the_workspace_of_a_call_with_no_mask_is_the_record_and_its_flag_line_alone(monkeypatch):
+    from fsla.ops import carry_plan as face
+
+    monkeypatch.setattr(face, "extension", lambda: _HostExtension())
+    monkeypatch.setattr(face, "device_index", lambda device: 0)
+    assert face.plan_workspace((256, 256), (0, 0), (1, 1), 4096, "cpu").numel() == HEAD
+
+
+def test_the_planning_launch_itself_is_still_refused_by_name():
+    from fsla.ops._ext import KernelNotBuilt
+    from fsla.ops.carry_plan import plan_carry
+
+    with pytest.raises(KernelNotBuilt, match="carry_plan kernel is not built in this rebuild"):
+        plan_carry(None, None, (), (), 1, 0, 32, None)
+
+
 def _descriptor(widths, read_heads: int, tokens: int, dv: int):
     """The prefill's descriptor of a call of one sequence and write head over ``widths`` (its levels in declared order, the
     last innermost), ``read_heads`` read heads, ``tokens`` tokens and value width ``dv``: the one the planning launch's matcher
