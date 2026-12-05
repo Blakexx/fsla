@@ -184,3 +184,26 @@ def test_a_layer_cells_routing_is_the_fsla_routing_its_entries_name():
         topology=(64, 64), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
     assert routing(by_name("layer-dense-softmax-256-T128-h2-dec8-fp32")) == Routing(
         topology=(256,), write=(softmax(),), read=((softmax(),),))
+
+
+@pytest.mark.cuda
+def test_the_planning_launchs_replay_entry_times_its_launch_call_after_call(monkeypatch):
+    """A KERNEL'S `:time` (csrc/fsla/src/carry_plan/BUILD.bazel): the planning launch's entry on its cell under devtools'
+    `graph_replay` stopwatch, called as a session calls it, a hundred times, each a positive time and the workspace intact."""
+    import torch
+    from fsla_devtools.cells import build, central
+
+    #: the bundle's checks of the binary (its generated arm tables, its build record) are the timing bundle's, not this test's
+    monkeypatch.setattr(provider, "_refuse_a_partial_binary", lambda: None)
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": False, "ptxas": "x"})
+    timed = provider.timed(build(central().cell("carry-alt-k4-256x256-T65536")), {"arm": "carry_plan", "form": "graph_replay"})
+    assert timed.instrument == "cuda_graph_replay"
+    # as the session's worker does after a member's set-up: the build's own blocks released to the device
+    import gc
+
+    gc.collect()
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+    times = [timed.call() for _ in range(100)]
+    torch.cuda.synchronize()
+    assert all(t > 0 for t in times)

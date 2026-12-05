@@ -257,6 +257,59 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
 
 
 @pytest.mark.cuda
+@pytest.mark.parametrize("name, widths, write, read, tokens, dv", CELLS[:1], ids=[c[0] for c in CELLS[:1]])
+def test_the_launch_captured_into_a_cuda_graph_replays_the_eager_launchs_workspace(name, widths, write, read, tokens, dv):
+    """THE REPLAY FORM (a kernel's `:time`, devtools' `graph_replay` stopwatch): the launch captured once into a CUDA graph and
+    replayed writes the workspace the eager launch writes, and leaves its flag words zero."""
+    from fsla.ops._ext import extension
+    from fsla.ops.carry_plan import plan_carry
+
+    G = len(read)
+    masks, density = _cell(widths, write, read, tokens)
+    inner = len(widths) - 1
+    call = _descriptor(widths, G, tokens, dv)
+    workspace = plan_carry(masks, density, widths, (G, 1), tokens, inner, dv, call)
+    torch.cuda.synchronize()
+    eager = workspace.clone()
+    present = _present(masks)
+    tensors, slots = [m for _, m in present], [s for s, _ in present]
+
+    def launch():
+        extension().carry_plan(tensors, slots, widths, [G, 1], tokens, inner, dv, -1, density, workspace, list(call.words))
+
+    side = torch.cuda.Stream()
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(side):
+        launch()
+    torch.cuda.current_stream().wait_stream(side)
+    torch.cuda.synchronize()
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        launch()
+    workspace.zero_()
+    graph.replay()
+    torch.cuda.synchronize()
+    assert torch.equal(workspace, eager)
+    graph.replay()
+    torch.cuda.synchronize()
+    assert torch.equal(workspace, eager)
+    # as a timing session runs it: devtools' replay stopwatch, a hundred timed replays, then released as its worker drops an
+    # entry (the stopwatch and its graph collected, the device synchronized, the cache emptied)
+    import gc
+
+    from fsla_devtools.timing.stopwatch import stopwatch
+
+    del graph
+    timed, _ = stopwatch("graph_replay", launch)
+    assert all(timed() > 0 for _ in range(100))
+    assert torch.equal(workspace, eager)
+    del timed
+    gc.collect()
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+
+
+@pytest.mark.cuda
 @pytest.mark.parametrize("change, match", [
     (dict(dv=48), "channel share"),
     (dict(heads=[3, 2]), "read heads a write head"),

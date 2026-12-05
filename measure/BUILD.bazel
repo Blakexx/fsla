@@ -25,7 +25,11 @@ load("//bazel:flags.bzl", "BUILT_ARCHS")
 load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
-package(default_visibility = ["//:__pkg__"])
+#: the entries and the clock reader are also each kernel's own `:time` session's (csrc/fsla/src/<kernel>/BUILD.bazel)
+package(default_visibility = [
+    "//:__pkg__",
+    "//csrc/fsla/src:__subpackages__",
+])
 
 #: the modules the unit tests import (`measure/` is on their path, tests/conftest.py), each its own file
 exports_files(

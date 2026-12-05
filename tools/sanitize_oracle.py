@@ -110,6 +110,18 @@ _FAMILIES = {
         kernel="fsla::carry_plan::detail::carry_plan_kernel",
         present=True,
     ),
+    #: the planning launch's timing entry in the replay form, as its `:time` session calls it
+    "carry_plan_timed": Family(
+        test="tests/unit/test_bench_provider.py::test_the_planning_launchs_replay_entry_times_its_launch_call_after_call",
+        kernel="fsla::carry_plan::detail::carry_plan_kernel",
+        present=True,
+    ),
+    #: the planning launch captured into a CUDA graph and replayed (a kernel's `:time`, devtools' `graph_replay` stopwatch)
+    "carry_plan_replay": Family(
+        test="tests/unit/test_carry_plan.py::test_the_launch_captured_into_a_cuda_graph_replays_the_eager_launchs_workspace[design]",
+        kernel="fsla::carry_plan::detail::carry_plan_kernel",
+        present=True,
+    ),
     #: THE INTRA: its one launch over the smallest oracle cell, a partial row tile (one pair runs, every other leaves at its
     #: entry), its numerator compared to the fp64 within-window term.
     "intra": Family(
@@ -368,7 +380,11 @@ def run_one(sanitizer: str, python: str, family: str, tool: str, timeout: int) -
                         "DECLARED EXCEPTION DOES NOT COVER THIS RUN -- " + note)
     #: THE WHOLE REPORT, read and classified (`judge`), never its tail: a failing wrapped test fails the pair first
     if re.search(r"\b[1-9]\d* (failed|error)", out) or not ok and not _ERROR_SUMMARY.search(out):
-        return False, "the wrapped test did not pass:\n" + "\n".join(out.splitlines()[-40:])
+        #: the tool's first report (its kernel, access and address) beside the test's tail: a fault the test then trips on is
+        #: named by the report, not by the test's traceback
+        first = [line for line in out.splitlines() if line.startswith("========= ") and "ERROR SUMMARY" not in line][:30]
+        return False, ("the wrapped test did not pass:\n" + "\n".join(out.splitlines()[-40:])
+                       + ("\nthe tool's first report:\n" + "\n".join(first) if first else ""))
     return judge(out)
 
 
