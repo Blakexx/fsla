@@ -1,11 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE SEAM TO WARPLINE: warpline's checker (`warpline.checker`) as this tree's tools call it, in one place, so the model, the
-rules and the readers are loaded once and one way. warpline reads and checks the SASS and the profiler's exports; what is
-fsla's is which code is which phase (`tools/region_ledger.py`'s attribution) and the budgets. The production SASS gate is
-warpline's own check in the graph (bazel/private/extension.bzl's `_sass_gate`); the judgment here is the one it makes, the
-manifest of the kernels compared with the declarations (`warpline.declare.compare`), on the same notice ledger and the same
-notes (`bazel/checker_guidance.json`).
+rules and the readers are loaded once and one way. warpline reads and checks the SASS and the profiler's exports (and groups a
+profile into a kernel's regions); what is fsla's is which code is which phase (the kernel's regions file) and the budgets. The
+production SASS gate is warpline's own check in the graph (bazel/private/extension.bzl's `_sass_gate`); the judgment here
+is the one it makes, the manifest of the kernels compared with the declarations (`warpline.declare.compare`), on the same
+notice ledger and the same notes (`bazel/checker_guidance.json`).
 
     checker()                       the checker's modules, imported from the directory `dev_config.warpline_python()` names, or
     the
@@ -104,19 +104,6 @@ def frames(listing: str, kernel: str | None, where: str = "the listing") -> dict
     by_function = checker().readers.inline_frames(listing)
     name = one_kernel(list(by_function), kernel, where)
     return {at: [(f.rsplit("/", 1)[-1], line) for f, line in chain] for at, chain in by_function[name].items()}
-
-
-def source_page(path: Path):
-    """The source page of a SourceCounters dump (`ncu --section SourceCounters --page source --print-source sass --csv`, of ONE
-    launch) as the checker reads it (`ncu.source_rows`): from its `Kernel Name` line, its header and its instruction rows, so
-    the profiler's own lines printed into the dump (`==PROF==`) are not the page."""
-    lines = Path(path).read_text().splitlines()
-    start = next((i for i, line in enumerate(lines) if line.startswith('"Kernel Name"')), None)
-    if start is None:
-        raise SystemExit(f"{path} is no SourceCounters dump: no `Kernel Name` line")
-    return checker().ncu.source_rows(
-        "\n".join(line for i, line in enumerate(lines[start:]) if i < 2 or line.startswith('"0x'))
-    )
 
 
 def device_arch() -> str:

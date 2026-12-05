@@ -284,7 +284,8 @@ def test_pieces_of_different_cards_or_a_missing_piece_are_refused(tmp_path):
 def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_stamped_launches_by_them(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(perf_run, "chosen_metrics", lambda arm, cell, rates, work: ["m"])
-    monkeypatch.setattr(perf_run, "_profiled", lambda me, arm, cell, out, chosen, build, lib: profiled(build, lib, chosen))
+    monkeypatch.setattr(perf_run, "_profiled",
+                        lambda me, arm, cell, out, chosen, build, lib, regions=None, lines=None: profiled(build, lib, chosen))
 
     def profiled(build, lib, chosen):
         seen.append(("p", build, lib, chosen))

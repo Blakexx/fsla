@@ -9,7 +9,7 @@ hardware facts ([floors](floors.md)), never stored as measured prices.
 ## Components and the skeleton
 
 A COMPONENT is a device function with one job (a head, a ring's issue, a step's body, a relayout, a sweep) -- whatever
-the region ledger's function map finds: a function, a struct or a struct's method. Each has a budget line before code:
+`tools/source_functions.py` finds: a function, a struct or a struct's method. Each has a budget line before code:
 its floors (tensor: its MMAs at the card's rate; bandwidth: bytes over the stream's rate; latency: chain depth at the
 stated prefetch distance), its instructions by class derived from the design's own operation count, and who executes it
 how many times (a per-window job is done once a CTA, by one warp or split across warps -- never replicated on every
@@ -41,10 +41,10 @@ phase it composes is at its floor, sparse and dense.
 
 ## Checking it
 
-`tools/region_ledger.py` attributes a launch's executed instructions to its components against the budget file, so a
-miss is a component and a form rather than a total: the profiler's SourceCounters of one launch mapped to source lines
-(the library builds carry `-lineinfo`); an inlined helper's instructions land on its own lines. It reads the one function
-`--kernel` names. Every entry is classified: (a) inherent, the design's own cost near its floor; (b) the mechanism right
+A floor row's REGIONS attribute a launch's executed instructions and stall samples to the kernel's components
+([floors](floors.md#regions): warpline groups the profiler's SourceCounters of each launch by the library's line listing
+into the regions file beside the kernel), so a miss is a component and a form rather than a total; the library builds
+carry `-lineinfo`, and an inlined helper's instructions land on its own file's lines. Every entry is classified: (a) inherent, the design's own cost near its floor; (b) the mechanism right
 and its implementation above its floor -- fix to the floor; (c) work the cell does not need. Instruction counts never
 stand alone: time, IPC and stall reasons go beside them ([measuring](measuring.md)). Every run prints warpline's
 standard counters (`warpline.floor.metrics()`): instructions by pipe, shared traffic by kind, L2 sectors, each pipe's

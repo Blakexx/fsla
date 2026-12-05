@@ -4,7 +4,7 @@ step stores, the static manifests of both builds beside the runs -- the record a
 `kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
-load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "store_samples")
+load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "python_inputs", "store_samples")
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "VARIANT_SWITCHES", "warpline_root")
@@ -18,6 +18,9 @@ _PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters", "gpu_clock_lock"]
 #: file is under the build's output tree, never beside the package's sources, so the row stages it here and names it
 #: (`WARPLINE_PRICING_LIB`, `--pricing`)
 _PRICING_IN_TREE = "warpline_lib/_pricing.so"
+
+#: WHERE THE SHIPPED LIBRARY'S LINE LISTING IS IN THE TREE (a built file, staged at a path the run is told: `--lines`)
+_LINES_IN_TREE = "perf_run/library.lines"
 
 PerfRunTree = provider(
     doc = "a row's tree: every file its device pieces take to lay out and run the floor step, and the arguments they start `tools/perf_run.py piece` with",
@@ -60,6 +63,27 @@ def _perf_run_tree_impl(ctx):
 
     #: the pricing library, at the tree path the floor's import is told (a built file is never beside warpline's sources)
     listing.add_all([_PRICING_IN_TREE, ctx.file._pricing])
+
+    #: THE REGIONS (docs/guides/floors.md#regions): the kernel's regions file and the shipped library's line listing, which the
+    #: profiled piece groups its source pages' samples by (warpline's `regions` part of each library launch's run manifest)
+    grouped = []
+    if ctx.file.regions:
+        if "SourceCounters" not in ctx.attr.sections:
+            fail("%s: a row's regions group its source pages: it collects the `SourceCounters` section" % ctx.label)
+        library = [f for f in ctx.attr._tree[0][DefaultInfo].files.to_list() if f.basename == "_C.abi3.so"]
+        if len(library) != 1:
+            fail("%s: the library holds %d `_C.abi3.so`, not one" % (ctx.label, len(library)))
+        lines = ctx.actions.declare_file(ctx.label.name + ".lines")
+        ctx.actions.run(
+            executable = ctx.file._python,
+            arguments = [ctx.file._toolchains.path, "lines", ctx.file._cuobjdump.path, ctx.file._nvdisasm.path, library[0].path, lines.path],
+            inputs = python_inputs(ctx.attr._python, [library[0], ctx.file._toolchains, ctx.file._cuobjdump, ctx.file._nvdisasm]),
+            outputs = [lines],
+            mnemonic = "CudaLines",
+            progress_message = "The line listing of %s" % library[0].short_path,
+        )
+        listing.add_all([_LINES_IN_TREE, lines, ctx.file.regions.short_path, ctx.file.regions])
+        grouped = [lines, ctx.file.regions]
     files_list = ctx.actions.declare_file(ctx.label.name + ".files")
     ctx.actions.write(files_list, listing)
     stamped = [f for f in ctx.files._stamped if f.basename == "_C.abi3.so"]
@@ -81,6 +105,8 @@ def _perf_run_tree_impl(ctx):
         argv.append("--standard")
     for section in ctx.attr.sections:
         argv += ["--section", section]
+    if ctx.file.regions:
+        argv += ["--regions", ctx.file.regions.short_path, "--lines", _LINES_IN_TREE]
 
     #: THE STATIC MANIFESTS, the shipped build's and the stamped variant's (each its SASS gate's, a built architecture each): inputs
     #: of the row, so it runs only on builds their checkers passed, and parts of its sample, kept beside its run manifests
@@ -96,7 +122,7 @@ def _perf_run_tree_impl(ctx):
             for f in target[DefaultInfo].files.to_list():
                 argv += ["--static", "%s=%s" % (part, f.path)]
                 static.append(f)
-    inputs = depset([files_list, ctx.file.stamp, ctx.file._pricing] + warpline + ctx.files._facts + tables + static, transitive = [files])
+    inputs = depset([files_list, ctx.file.stamp, ctx.file._pricing] + warpline + ctx.files._facts + tables + static + grouped, transitive = [files])
     warpline_python = package.dirname.removesuffix("/warpline")
     manifest = ctx.actions.declare_file(ctx.label.name + ".json")
     ctx.actions.write(manifest, json.encode({
@@ -124,6 +150,12 @@ _perf_run_tree = rule(
         "work": attr.string(),
         "standard": attr.bool(),
         "sections": attr.string_list(doc = "a stall census row's profiler sections, collected beside the floor's metrics"),
+        "regions": attr.label(allow_single_file = [".json"], doc = "the kernel's regions file (`warpline-regions/1`): the shipped build's " +
+                                                                  "profile grouped into its regions (the row collects `SourceCounters`)"),
+        "_toolchains": attr.label(default = "//tools:toolchains.py", allow_single_file = True),
+        "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, cfg = "exec"),
+        "_cuobjdump": attr.label(default = "@cuda_tools//:bin/cuobjdump", allow_single_file = True, cfg = "exec"),
+        "_nvdisasm": attr.label(default = "@cuda_tools//:bin/nvdisasm", allow_single_file = True, cfg = "exec"),
         "variants": attr.string_list(),
         "variant_libs": attr.label_list(doc = "four targets a variant, in `variants`' order: its library, its stamped library, and the static manifests of each"),
         "reps": attr.int(default = 20),
@@ -234,7 +266,7 @@ _perf_run = rule(
           "build, the twins' times and the stamped runs, written as a sample directory.",
 )
 
-def perf_run(name, arm, cell, work = None, standard = False, variants = [], sections = [], timeout_s = 1800):
+def perf_run(name, arm, cell, work = None, standard = False, variants = [], sections = [], regions = None, timeout_s = 1800):
     """A PERF-CELL ROW (docs/guides/floors.md#the-runs), `manual`, in PIECES a spot box's loss costs one of: `<name>.perf_run.profiled`
     (the shipped build's profiled run) and `<name>.perf_run.profiled_<variant>` (a variant's), then `<name>.perf_run.timed` (every build's
     twin times and stamped runs in one session on one box: a twin pairs a plain and a stamped time, so both are one box's), each a device
@@ -243,7 +275,9 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], sect
     `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's of
     the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function prices on
     its cell. A STALL CENSUS row names profiler `sections` its profiled run collects beside them (`SourceCounters`: each SASS line's
-    stall samples by reason, a source page a launch; `WarpStateStats`). The calling package defines `:stamp` (`workspace_stamp`), the
+    stall samples by reason, a source page a launch; `WarpStateStats`), and its kernel's `regions` file (`warpline-regions/1`, beside
+    the kernel): the shipped build's source pages grouped into the regions by the library's line listing, a `regions` part in each
+    library launch's run manifest (docs/guides/floors.md#regions). The calling package defines `:stamp` (`workspace_stamp`), the
     commit the sample names."""
     if standard and work:
         fail("perf_run %s: the standard counters stand in place of a work function's" % name)
@@ -259,6 +293,7 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], sect
         work = work,
         standard = standard,
         sections = sections,
+        regions = regions,
         variants = variants,
         variant_libs = ["//:%s%s" % (kind, variant) for variant in variants for kind in ("library_", "library_stamped_", "static_manifest_", "static_manifest_stamped_")],
         stamp = ":stamp",

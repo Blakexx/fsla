@@ -1,7 +1,7 @@
 # `tools/life_ranges.py` — peak live registers per source region
 
 The report: a kernel's peak live register count and its histogram, the peak and mean per source region (the innermost
-function the instruction inlines from, struct methods as `Struct::method`, the naming `tools/region_ledger.py` uses),
+function the instruction inlines from, struct methods as `Struct::method`, the naming `tools/source_functions.py` gives),
 and the peak program points. The cubin needs `-lineinfo` for the regions; an extension's cubin (`--so`, `--member`)
 reports the peak and histogram without them. `--kernel` names the function where the cubin holds several; offsets restart in every function.
 
@@ -10,8 +10,8 @@ concerns, never ptxas's allocation.
 
 <a id="budget"></a>
 THE REGISTER BUDGET (`--budget tools/budgets/<kernel>.json`, `docs/guides/pipelining.md`): each budget component's peak live
-registers against its `registers` line, an instruction attributed as the region ledger attributes it
-(`region_ledger.owner_of`) -- the innermost inline frame in the `--source` files (repeat the flag: the kernel's file
+registers against its `registers` line, an instruction attributed by `tools/source_functions.py`
+(`owner_of`) -- the innermost inline frame in the `--source` files (repeat the flag: the kernel's file
 first, then its components') whose function is one of the budget's `components`, walking outward no further than the
 kernel's own body, else that body (its glue). Red where a component passes its line or has
 none. The command is `bazel run //:life_ranges -- --so <.so> --member <m> --kernel <regex> --source <kernel>
@@ -45,7 +45,7 @@ function's graph (`nvdisasm -bbcfg`), on these rules:
 - the subroutines' bodies are left out of the report.
 
 `tests/unit/test_life_ranges.py` holds the report's reading of the compiled probe through the seam; the region attribution
-is `tools/region_ledger.py`'s (`tests/unit/test_region_ledger.py`).
+is `tools/source_functions.py`'s (`tests/unit/test_source_functions.py`).
 
 The check (2026-10-14, the carry at a 248-register cap): peak 244 live; ptxas fits it in 248 (246 usable, two of the
 count reserved) and spills 24 bytes at 240 (238 usable). nvdisasm's own count gave 226.

@@ -4,7 +4,7 @@ rule: Every component's instructions are budgeted by class before code and hoist
 applies-to:
   - "csrc/fsla/src/**"
   - "tools/budgets/**"
-enforced-by: review: `tools/region_ledger.py` attributes a shipped binary's counts to the budget
+enforced-by: review: a floor row's regions (warpline's grouping, docs/guides/floors.md#regions) attribute a shipped binary's counts to the budget
 guide: docs/guides/budgets.md
 ---
 ## Good

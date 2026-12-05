@@ -15,7 +15,7 @@ tool's is the attribution of each instruction to its source region (docs/guides/
 
 The cubin must carry line info (`-lineinfo`); an extension built without it reports the peak
 and the histogram but no regions. Regions are the innermost source function (struct methods as
-`Struct::method`, as `tools/region_ledger.py` names them).
+`Struct::method`, as `tools/source_functions.py` names them).
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 import checked  # noqa: E402
-from region_ledger import fn_of, function_map, owner_of  # noqa: E402
+from source_functions import fn_of, function_map, owner_of  # noqa: E402
 
 #: a vector register, the registers a budget's `registers` line counts
 _VECTOR = re.compile(r"R\d+")
@@ -37,7 +37,7 @@ _VECTOR = re.compile(r"R\d+")
 def component_peaks(frames: dict[int, list[tuple[str, int]]], rows: list[tuple[int, str, int]], sources: list[Path],
                     components: dict[str, str]) -> dict[str, int]:
     """THE REGISTER BUDGET's reading (docs/guides/pipelining.md): each budget component's peak live registers, an
-    instruction attributed as `tools/region_ledger.py` attributes it (`owner_of`: the innermost inline frame in
+    instruction attributed as `tools/source_functions.py`'s `owner_of` attributes it (`owner_of`: the innermost inline frame in
     `sources` whose function is a component's, walking outward no further than the kernel's own body, else that body,
     its `glue`)."""
     fmaps = {p.name: function_map(p.read_text().splitlines()) for p in sources}
