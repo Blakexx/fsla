@@ -9,7 +9,7 @@
 {"pinned_at": "7c422195f75d", "reviewed": true, "sha256": "c3065c883e04f4b5", "target": "docs/guides/build-graph.md#arms"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "95b1b5a882b04edb", "target": "docs/guides/build-graph.md#census"}
 {"pinned_at": "7c422195f75d", "reviewed": true, "sha256": "9f2b6c851c83d6c6", "target": "docs/guides/build-graph.md#compile"}
-{"pinned_at": "02e1e162ed0a", "reviewed": true, "sha256": "6164bdeed73f5ba7", "target": "docs/guides/build-graph.md#front-door"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "009b72be4e1f237d", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}
 {"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "831fa4375232986d", "target": "docs/guides/building.md#compile-ledger"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/census.md"}
@@ -23,7 +23,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/wheels.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/build/stable-abi.md"}
-{"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "ac69c664d5e3219f", "target": "docs/specs/kernels/decode.md#the-launch"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "87a85cc293741621", "target": "docs/specs/kernels/decode.md#the-launch"}
 {"pinned_at": "bb82865871ef", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/contract.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}

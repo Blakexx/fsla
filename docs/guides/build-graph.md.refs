@@ -21,7 +21,7 @@
 {"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "ce870df200bc2a56", "target": "docs/guides/build-graph.md#committed-files"}
 {"pinned_at": "7c422195f75d", "reviewed": true, "sha256": "9f2b6c851c83d6c6", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9e232e881a51d81c", "target": "docs/guides/build-graph.md#declarations"}
-{"pinned_at": "02e1e162ed0a", "reviewed": true, "sha256": "6164bdeed73f5ba7", "target": "docs/guides/build-graph.md#front-door"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "009b72be4e1f237d", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}
 {"pinned_at": "2461c12d81c4", "reviewed": true, "sha256": "02a42f14aacfb2df", "target": "docs/guides/build-graph.md#python"}
 {"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "831fa4375232986d", "target": "docs/guides/building.md#compile-ledger"}

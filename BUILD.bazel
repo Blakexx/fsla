@@ -43,7 +43,7 @@ string_flag(
 )
 
 #: THE STAMPED VARIANT (a compile-time switch, never a run-time branch): `--//:stamped` compiles each
-#: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (`tools/perf_run.py`); the
+#: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (a kernel's `:inspect`); the
 #: default, the shipped build, carries none, and its clock gate refuses any clock read but the clock kernel's
 #: (docs/specs/measurement/stamps.md)
 bool_flag(
@@ -107,32 +107,31 @@ fsla_extension(
 )
 
 #: THE STAMPED VARIANT beside the shipped build (`bazel build //:library_stamped`): `//:library` under `--//:stamped`, laid out as the
-#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs)
+#: plugin's package, the binary of a kernel's `:inspect` stamped build (bazel/measurements.bzl, docs/guides/floors.md#a-kernels-measurements)
 stamped_library(
     name = "library_stamped",
     library = ":library",
     visibility = [
         "//csrc/fsla/src:__subpackages__",
-        "//measure/floors:__pkg__",
     ],
 )
 
-#: THE BUILD VARIANTS a perf-cell row may name beside the shipped build and the stamped variant (`perf_run`'s `variants`, bazel/perf_run.bzl):
-#: `//:library` as a measurement-only switch builds it, plain and stamped, laid out as the plugin's package each, and the static manifests of
-#: each (judged by the SASS gate under the switch's own declarations), which a variant's sample stores beside its runs
+#: THE BUILD VARIANTS a kernel's measurements may name beside the shipped build and the stamped variant: `//:library` as a
+#: measurement-only switch builds it, plain and stamped, laid out as the plugin's package each, and the static manifests of each
+#: (judged by the SASS gate under the switch's own declarations)
 [(
     variant_library(
         name = "library_" + variant,
         library = ":library",
         variant = variant,
-        visibility = ["//measure/floors:__pkg__"],
+        visibility = ["//csrc/fsla/src:__subpackages__"],
     ),
     variant_library(
         name = "library_stamped_" + variant,
         library = ":library",
         stamped = True,
         variant = variant,
-        visibility = ["//measure/floors:__pkg__"],
+        visibility = ["//csrc/fsla/src:__subpackages__"],
     ),
     filegroup(
         name = "static_manifest_" + variant,
@@ -172,7 +171,7 @@ filegroup(
 )
 
 #: the stamped variant's static manifests (`--//:stamped`'s, judged by its own declarations: docs/specs/measurement/stamps.md),
-#: which a perf-cell row stores beside the shipped build's (bazel/perf_run.bzl)
+#: beside the shipped build's
 filegroup(
     name = "static_manifest_stamped",
     srcs = [":library_stamped"],

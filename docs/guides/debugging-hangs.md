@@ -11,7 +11,7 @@ holding the card.
 
 - `compute-sanitizer --tool synccheck|racecheck|memcheck` on the kernel's one-CTA cells (`bazel test //tests:sanitizer`)
   for barrier misuse, shared-memory hazards and addressing;
-- the kernel's stamped run (warpline's records, [floors](floors.md#the-runs)) for where each warp stood.
+- the kernel's stamped run (warpline's records, its `:inspect`, [floors](floors.md#a-kernels-measurements)) for where each warp stood.
 
 Device `printf` flushes only on kernel completion, useless for a hang; a bounded loop with `__trap()` turns a hang into a
 fault but skips barriers. A hang or a varying count is diagnosed with the sanitizer or a trace, never by inspection

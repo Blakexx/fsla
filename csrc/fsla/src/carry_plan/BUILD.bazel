@@ -11,7 +11,7 @@ load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
 
 package(default_visibility = ["//visibility:public"])
 
-exports_files(glob(["*"], exclude = ["BUILD.bazel"]))
+exports_files(glob(["*"]))
 
 #: every file of the directory, for what reads the source (the device stamp, the lints, the tests that read the text)
 filegroup(

@@ -5,11 +5,11 @@
   "sanitizer": "a row of tools/sanitize_oracle.py's family table whose cell launches the kernel",
   "budget": "a budget line under tools/budgets/ (docs/guides/budgets.md)",
   "phases": "a phase ledger the kernel books and a test or tool that reads it (docs/guides/measuring.md)",
-  "manifest": "the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation (bazel/private/extension.bzl's `_sass_gate`: warpline's check a built architecture, the kernel a presence of fsla's declarations, its rules' findings, the toolkit's notices and its convergence calls compared with them, so a refusal fails `//:library`); every perf-cell row takes the manifests as an input and stores them beside its run manifests (bazel/perf_run.bzl). A pointer is `//:static_manifest`. Never owed: a kernel lands with it (or exempt with its reason)",
+  "manifest": "the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation (bazel/private/extension.bzl's `_sass_gate`: warpline's check a built architecture, the kernel a presence of fsla's declarations, its rules' findings, the toolkit's notices and its convergence calls compared with them, so a refusal fails `//:library`). A pointer is `//:static_manifest`. Never owed: a kernel lands with it (or exempt with its reason)",
   "stamps": "the kernel's coarse marks behind the compile-time switch (docs/specs/measurement/stamps.md): its launch edges (warpline's cursor `mark`, `kLaunchBegin`/`kLaunchEnd`), its declared row (`kStampCap`) and its rows' bind (`stamp_rows::bind`) under `FSLA_STAMPED`, compiled in by the stamped variant alone (`--//:stamped`, `//:library_stamped`, whose clock gate requires both clocks in it: bazel/clock_gate.py's `STAMPED_KERNELS`), none in the shipped build (its clock gate refuses any clock read but the instrument's). A pointer is `//:library_stamped`. Never owed: a kernel lands with it (or exempt with its reason)",
-  "runs": "the kernel's PERF-CELL ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): on a central cell, its stamped run (`warpline run --stamps`, the stamped variant, timed beside its plain twin in the same session) and its profiled run (`warpline run --profile`), a run manifest a launch, the static manifests of both variants beside them, its stamped records read by warpline's readers (`path`, `window`, `rates`). A pointer is the row, `//measure/floors:<row>.perf_run`",
-  "stored": "the perf-cell row's sample STORED in fsla-results at its producing target's label and held by the pinned data (MODULE.bazel's `environment.data`), the newest of which the kernel's floor gate reads without a device (bazel/floor.bzl's `stored_runs`). A pointer is the record's label, `@fsla//measure/floors:<row>.perf_run`",
-  "floor": "the kernel's floor gate on its perf cell (docs/guides/floors.md, docs/specs/performance/targets.md): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`",
+  "time": "the kernel's `:time` next to it (bazel/measurements.bzl's `kernel_measurements` in its source package, docs/guides/floors.md#a-kernels-measurements): devtools' timing session over its timing entry, each call's host time, GPU time and breakdown; a pointer is `//csrc/fsla/src/<package>:time`",
+  "stored": "the kernel's `:time` STORED in fsla-results at its label and held by the pinned data (MODULE.bazel's `environment.data`), the newest of which its `:floor` reads without a device (bazel/floor.bzl's `stored_time`); a pointer is `@fsla//csrc/fsla/src/<package>:time`",
+  "floor": "the kernel's floor gate next to it, `:floor` (bazel/floor.bzl's `kernel_time_floor`, docs/guides/floors.md): its stored GPU time against warpline's floor of its work function at the time's clock, within the project's factor and not under it; a pointer is `//csrc/fsla/src/<package>:floor`",
   "unit": "a unit test of the kernel's components or its planner under tests/unit (docs/rules/kernels/testing.md); a pointer is the test file, or file::test",
   "integration": "a test of the kernel inside its layer under tests/integration (docs/rules/kernels/testing.md)",
   "first_run": "the test tier whose Bazel kill timeout bounds the kernel's first device run (docs/rules/testing/first-run.md): `//tests:<tier>`, a `pytest_tier` of tests/BUILD.bazel; owed until the kernel has run on a device",
@@ -23,13 +23,9 @@
    "phases": "tests/unit/test_carry_plan_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
-   "runs": "//measure/floors:carry_plan.perf_run",
-   "stored": {
-    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry_plan.perf_run.store`), then the data pin moves to the commit that holds it"
-   },
-   "floor": {
-    "owed": "work function written (measure/floors/carry_plan_work.py: its bytes the carve's and the workspace's C++ through plan_tool, its instructions its budget's lines, tools/budgets/carry_plan.json), its gate `//measure/floors:carry_plan_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry_plan.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
-   },
+   "time": "//csrc/fsla/src/carry_plan:time",
+   "stored": "@fsla//csrc/fsla/src/carry_plan:time",
+   "floor": "//csrc/fsla/src/carry_plan:floor",
    "unit": "tests/unit/test_carry_plan.py",
    "integration": {
     "owed": "no integration test runs the planning launch in the prefill: T250's composition"
@@ -54,7 +50,7 @@
    "stamps": {
     "exempt": "a freshness or footprint stamp: one thread writes one constant, no time to mark"
    },
-   "runs": {
+   "time": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "stored": {
@@ -91,7 +87,7 @@
    "stamps": {
     "exempt": "the clock instrument: it reads the clock in the shipped build itself (bazel/clock_gate.py's CLOCK_KERNELS)"
    },
-   "runs": {
+   "time": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "stored": {

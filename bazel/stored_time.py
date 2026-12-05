@@ -37,8 +37,12 @@ def time_of(session: dict, record: str) -> dict:
     member = members[0]
     if member.get("status") != "ok":
         raise SystemExit(f"stored time: {record}'s member {member.get('owner')} failed: {member.get('error')}")
-    #: a session from before the one stopwatch holds one time a call, its replayed launch's: the device's own, its GPU time
-    ms = [s.get("gpu_ms", s["ms"]) for s in session.get("samples", []) if s["member"] == member["id"]]
+    #: a session from before the one stopwatch holds one time a call, its replayed launch's: the device's own, its GPU time;
+    #: a session that traced nothing (`trace = []`) has none, and is no kernel's :time
+    mine = [s for s in session.get("samples", []) if s["member"] == member["id"]]
+    if any("gpu_ms" in s and s["gpu_ms"] is None for s in mine):
+        raise SystemExit(f"stored time: {record}'s session traced nothing (`trace = []`): it holds no GPU time for a floor")
+    ms = [s.get("gpu_ms", s["ms"]) for s in mine]
     clock = session.get("clock") or {}
     if not ms or not clock.get("before") or not clock.get("after"):
         raise SystemExit(f"stored time: {record}'s session holds no samples or read no clock")

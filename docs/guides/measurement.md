@@ -128,7 +128,7 @@ A comparison between this library and another is therefore a LAYER comparison: F
 own layer against attention's, because FSLA's number includes the state its capacity buys.
 
 What this line declares (`measure/subjects.py`): the KERNEL level (`carry_plan`, the carry's planning launch on a carry cell's bundle;
-`produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](floors.md#the-runs)), the OP level (`prefill`, `layer_op`,
+`produce`, the producer's one launch at a layer cell: the arms a kernel's `:time` and `:inspect` run, [`floors.md`](floors.md#a-kernels-measurements)), the OP level (`prefill`, `layer_op`,
 and `decode_step`, the engine's decode step on a decode cell) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
 comparison pairs with FlashAttention's decode of one token over its cache). A prefill call is refused by name until its kernels are built,
@@ -230,7 +230,7 @@ the verdict pairs members inside one session only. The verdict reads a session w
 in the session's semantics and its clock reads in `timing_members`, where a reader holds it. Two builds are compared at the
 card's own clocks (`docs/guides/pipelining.md`): no session target needs `gpu_clock_lock`, so each runs at the card's own clocks
 and records them, and a locked clock is for isolation
-work (a perf-cell row's profiled run), never a claim about real-world performance. One launch's cycles each
+work (a kernel's `:inspect.<mhz>`), never a claim about real-world performance. One launch's cycles each
 under `ncu` (`sm__cycles_elapsed.max`) compare two builds without a session where the question is one kernel's cycles.
 
 ## The flagging rule: three gates, all must fire
@@ -380,16 +380,12 @@ provenance does not name, for every checkout it ran, that checkout's commit (`ch
 (fsla-devtools' `environment.data` tag, `@fsla_data`, by the commit's archive digest), never the live checkout: a doc
 cites a record by a sample's output, `data:records/<workspace>/<package>/<target>/<run>/output.json` (fixed bytes: a
 stored sample is never rewritten), which `//:docrefs` resolves inside the pin, and the tools that read a record -- a
-kernel's floor gate (`bazel/floor.bzl`'s `stored_runs`) -- read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A
-PERF-CELL ROW is a build of device actions routed by their needs, whose output is the sample
-([`internals/tools/floor.md`](floors.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
-measures on a platform that serves them and the store step stores the sample into the store's checkout (at
-`<row>.perf_run`'s label), never this tree, and it becomes citable when a commit
-of the data repository holding it is pushed and the pin moves to it. A row that names a build variant (a measurement-only
-switch's build, `--//:decode_eight_warps`) runs it beside the shipped build in the same session, the twins' times interleaved,
-and stores it as its own sample at `<row>.perf_run.<variant>`, the variant named in its record
-([`floors.md`](floors.md#the-runs)): the 8-against-16-warps comparison is `bazel build
-//measure/floors:decode_step_g1.perf_run.store //measure/floors:decode_step_g4.perf_run.store`. A sample marked `backfilled` holds a file the data
+kernel's floor gate (`bazel/floor.bzl`'s `stored_time`) -- read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A
+kernel's stored time is a device action routed by its needs, whose output is the sample
+([`floors.md`](floors.md#a-kernels-measurements)): `bazel build //csrc/fsla/src/<kernel>:time.store` measures on a
+platform that serves them and the store step stores the sample into the store's checkout (at the `:time` target's label),
+never this tree, and it becomes citable when a commit of the data repository holding it is pushed and the pin moves to it.
+A sample marked `backfilled` holds a file the data
 repository kept as written, its bytes the output unchanged, with the file's path in its mark.
 
 <a id="a-commit"></a>A STORED NUMBER NAMES A COMMIT ([the tree identity](#preconditions)): a tree with uncommitted tracked

@@ -2,9 +2,9 @@
 id: measurement/profiled-runs
 rule: A run that reads profiler counters runs on a host that grants them, declared in its needs.
 applies-to:
-  - "bazel/perf_run.bzl"
+  - "bazel/measurements.bzl"
   - "measure/**"
-enforced-by: `bazel/perf_run.bzl` (a run's needs route it)
+enforced-by: `bazel/measurements.bzl` (a kernel's `:inspect` declares `gpu_counters`; its needs route it)
 ---
 ## Good
 

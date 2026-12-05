@@ -12,7 +12,7 @@ The STAMPED VARIANT (`--//:stamped`; `//:library_stamped` builds it beside the s
 kernel's launch edges and its components' regions through `FSLA_STAMPED`, which every unit compiles with; the shipped
 build has none, and its clock gate refuses any clock read but the clock instrument's. The switch is the build's, never a
 run-time flag: a stamp switched off by a run-time branch costs more than the stamp. The stamped variant is for measurement
-alone -- a perf-cell row's stamped run, timed beside the shipped build in the same session; wheels and timing entries
+alone -- a kernel's `:inspect` stamped build, run beside the shipped build in the same session; wheels and timing entries
 refuse it. <a id="own-declarations"></a>Each variant is gated against its own declarations.
 
 ## The API
@@ -51,9 +51,8 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
 - a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with
   `fsla_trace_launches()` (one `kernel first blocks warps cap` line each, `first` in entries) and writes a launch's record with
   `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
-  `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A stamped task's build binds scratch rows first (`perf_run._built`): a subject's build calls its launch once, and the stamped variant refuses a launch with no rows bound. <a id="across-launches"></a>A call of several launches (the prefill's
-  planning launch, carry and intra) is placed on the device's one nanosecond timer from its rows (`perf_run.call_spans`, the stamped
-  run's `stamped.call.json`): each launch from its warps' earliest launch-begin mark to their latest launch-end mark, the call from its
+  `blocks * warps * (kHead + cap)` (`measure/inspect_task.py`'s sizing). A stamped task's build binds scratch rows first (`measure/inspect_task.py`): a subject's build calls its launch once, and the stamped variant refuses a launch with no rows bound. <a id="across-launches"></a>A call of several launches (the prefill's
+  planning launch, carry and intra) is placed on the device's one nanosecond timer from its rows: each launch from its warps' earliest launch-begin mark to their latest launch-end mark, the call from its
   first launch's begin, and each launch's time under the one before it -- what a launch's own record cannot say, its nanosecond axis
   starting at its earliest tie. A kernel's regions are named for the record by the `declare` hook of
   `stamp_rows::write_record` (warpline's `rec.name`, `barrier`, `operation`): a kernel that stamps its edges alone declares none.

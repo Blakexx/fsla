@@ -1,7 +1,6 @@
 """THE UNIT TESTS, one target a file (tests/tier.bzl): each depends on what the file reads -- its trace, the files the file opened, listed or imported
 in the tier's tree -- and the file's CPU rows are `<file>`, its rows marked `cuda` `<file>_device`. `:cpu` and `:unit_cuda` are the suites of them (`//tests:cpu`, `//tests:unit_cuda`)."""
 
-load("//measure/floors:rows.bzl", "PERF_RUN_ROWS")
 load("//tests:tier.bzl", "DEVTOOLS_PINS", "HOST_TOOLCHAIN", "cpu_test", "device_test")
 load("//bazel:defs.bzl", "tree_part")
 
@@ -283,7 +282,7 @@ cpu_test(
         "//:pyproject.toml",
         "//bazel:clock_gate.py",
         "//csrc/fsla:sources",
-        "//measure/floors:BUILD.bazel",
+        "//csrc/fsla/src/carry_plan:BUILD.bazel",
         "//tests/unit:test_carry_plan.py",
         "//tests/unit:test_carry_plan_stamps.py",
         "//tests:conftest.py",
@@ -643,42 +642,6 @@ cpu_test(
 )
 
 cpu_test(
-    name = "test_floor_gate",
-    data = [
-        "//tools:kernels.py",
-        "//:pyproject.toml",
-        "//bazel:floor.bzl",
-        "//bazel:stored_runs.py",
-        "//csrc/fsla:plan_tool",
-        "//measure/floors:BUILD.bazel",
-        "//measure/floors:carry_plan_work.py",
-        "//measure/floors:carry_work.py",
-        "//measure/floors:coverage.json",
-        "//measure/floors:decode_step_work.py",
-        "//measure/floors:intra_work.py",
-        "//measure/floors:prefill_work.py",
-        "//measure/floors:readout_work.py",
-        "//measure/floors:wiring.over.run.manifest.json",
-        "//measure/floors:wiring.profiled.run.manifest.json",
-        "//measure/floors:wiring.rates.json",
-        "//measure/floors:wiring.run.manifest.json",
-        "//measure/floors:wiring_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:budgets/carry_plan.json",
-        "//tools:budgets/decode.json",
-        "//tools:dev_config.py",
-        "//tools:perf_run.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-)
-
-cpu_test(
     name = "test_gain_surface",
     data = [
         "//fsla/ops:_ext",
@@ -1010,82 +973,6 @@ cpu_test(
 )
 
 cpu_test(
-    name = "test_perf_run_manifests",
-    data = [
-        "//:pyproject.toml",
-        "//csrc/fsla:plan_tool",
-        "//measure/floors:decode_step_work.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:budgets/decode.json",
-        "//tools:dev_config.py",
-        "//tools:perf_run.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-)
-
-cpu_test(
-    name = "test_perf_run_tree",
-    data = [
-        "//:pyproject.toml",
-        "//bazel:perf_run.bzl",
-        "//measure/floors:BUILD.bazel",
-        "//measure/floors:carry_plan_work.py",
-        "//measure/floors:carry_work.py",
-        "//measure/floors:decode_step_work.py",
-        "//measure/floors:intra_work.py",
-        "//measure/floors:prefill_work.py",
-        "//measure/floors:readout_work.py",
-        "//measure/floors:produce_work.py",
-        "//measure/floors:wiring_work.py",
-        "//measure:__init__.py",
-        "//measure:provider.py",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:perf_run.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",    ] + ["//measure/floors:%s.perf_run_tree" % row for row in PERF_RUN_ROWS],
-)
-
-cpu_test(
-    name = "test_perf_run_variants",
-    data = [
-        "//:pyproject.toml",
-        "//bazel:perf_run.bzl",
-        "//measure/floors:BUILD.bazel",
-        "//measure/floors:carry_plan_work.py",
-        "//measure/floors:carry_work.py",
-        "//measure/floors:decode_step_work.py",
-        "//measure/floors:intra_work.py",
-        "//measure/floors:prefill_work.py",
-        "//measure/floors:readout_work.py",
-        "//measure/floors:produce_work.py",
-        "//measure/floors:wiring_work.py",
-        "//measure:__init__.py",
-        "//measure:provider.py",
-        "//tests:conftest.py",
-        "//tests:stamp_passes_probe",
-        "//tests/oracle:tolerances.py",
-        "//tools:perf_run.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-)
-
-cpu_test(
     name = "test_planner",
     data = [
         "//docs/specs/interface:op.md",
@@ -1267,7 +1154,6 @@ cpu_test(
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
         "//tools:dev_config.py",
-        "//tools:perf_run.py",
         "@warpline//:checker",
         "@warpline//:facts",
         "@warpline//:facts_files",
@@ -1493,28 +1379,6 @@ cpu_test(
         "//tests:stamp_passes_probe",
         "//tests/oracle:tolerances.py",
     ],
-)
-
-cpu_test(
-    name = "test_stamped_variant",
-    data = [
-        "//:pyproject.toml",
-        "//bazel:clock_gate.py",
-        "//csrc/fsla:BUILD.bazel",
-        "//csrc/fsla:sources",
-        "//tests:conftest.py",
-        "//tests/oracle:tolerances.py",
-        "//tools:kernels.py",
-        "//tools:perf_run.py",
-        "//tools:toolchains.py",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-    repos = HOST_TOOLCHAIN,
 )
 
 cpu_test(
@@ -1868,7 +1732,6 @@ test_suite(
         ":test_entmax_production",
         ":test_ext_plugin",
         ":test_facts_rules",
-        ":test_floor_gate",
         ":test_gain_surface",
         ":test_graph_only",
         ":test_guidance_hook",
@@ -1886,9 +1749,6 @@ test_suite(
         ":test_oracle_contract",
         ":test_oracle_rule",
         ":test_packed_projection",
-        ":test_perf_run_manifests",
-        ":test_perf_run_tree",
-        ":test_perf_run_variants",
         ":test_planner",
         ":test_prefill_arms_gen",
         ":test_prefill_launch",
@@ -1910,7 +1770,6 @@ test_suite(
         ":test_sass_gate",
         ":test_segmentation",
         ":test_stamp_passes",
-        ":test_stamped_variant",
         ":test_state_contract",
         ":test_state_interface",
         ":test_state_page_layout",

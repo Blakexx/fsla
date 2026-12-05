@@ -23,8 +23,8 @@ graph's environment interpreter, its arguments after `--`.
   assembler check outside the graph's own rules reads through `dev_config.cuda_home()`; init fetches none and `check` holds
   the graph's nvcc to the pin.
 - The developer's pinned tools (`DEV_TOOLS`: Nsight Systems), each where it is missing or does not report its pin's version
-  (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which a perf-cell row's profiled
-  run is handed.
+  (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which a kernel's `:inspect` is
+  handed.
 - The Windows System32 mount under WSL.
 - The action-hook dispatcher, on a machine that has `~/.claude` ([below](#action-hooks)).
 

@@ -66,7 +66,7 @@ def test_an_edit_that_only_renames_a_variable_is_given_nothing():
 
 
 def test_a_file_that_is_no_kernel_source_is_given_nothing_whatever_it_holds():
-    for path in ("docs/rules/kernels/mma.md", "tools/perf_run.py", "tests/unit/test_guidance_hook.py"):
+    for path in ("docs/rules/kernels/mma.md", "tools/kernels.py", "tests/unit/test_guidance_hook.py"):
         assert hook(path, new_string="if (live) {\n  wg_bf16_n16_ss(acc, a, b);\n}") is None
 
 

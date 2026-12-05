@@ -81,8 +81,8 @@ def _stamped_library_impl(ctx):
         ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaStamped")
         outs.append(out)
 
-    #: its STATIC MANIFESTS, the stamped build's own (its SASS gate's, docs/specs/measurement/stamps.md), which a perf-cell
-    #: row stores beside the shipped build's (`//:static_manifest_stamped`)
+    #: its STATIC MANIFESTS, the stamped build's own (its SASS gate's, docs/specs/measurement/stamps.md), beside the shipped
+    #: build's (`//:static_manifest_stamped`)
     return [
         DefaultInfo(files = depset(outs), runfiles = ctx.runfiles(files = outs)),
         OutputGroupInfo(manifest = ctx.attr.library[0][OutputGroupInfo].manifest),
@@ -95,12 +95,12 @@ stamped_library = rule(
     },
     doc = "THE STAMPED VARIANT beside the shipped build: the library's files as `--//:stamped` builds them, its gates' verdicts among " +
           "them, laid out as the plugin's package (`<name>/fsla_cu13/`) so a process can import it in place of the shipped one: " +
-          "a stamped run's binary (`tools/perf_run.py`, docs/specs/measurement/stamps.md); its output group `manifest` " +
+          "a kernel's `:inspect` stamped build (bazel/measurements.bzl, docs/specs/measurement/stamps.md); its output group `manifest` " +
           "the stamped build's static manifests.",
 )
 
-#: THE BUILD VARIANTS a perf-cell row may name (`bazel/perf_run.bzl`'s `perf_run`), each a measurement-only switch no shipped build
-#: carries: the name a row and a record call it by, and the switch's flag
+#: THE BUILD VARIANTS a kernel's measurements may name, each a measurement-only switch no shipped build carries: the name a
+#: measurement calls it by, and the switch's flag
 VARIANT_SWITCHES = {"decode_eight_warps": "//:decode_eight_warps"}
 
 def _variant_transition_impl(_settings, attr):
@@ -137,5 +137,5 @@ variant_library = rule(
     },
     doc = "A MEASUREMENT-ONLY BUILD VARIANT beside the shipped build, laid out as the plugin's package (`<name>/fsla_cu13/`) as " +
           "`stamped_library` is: the library as the variant's switch (and `--//:stamped`, where asked) builds it, the binary of a " +
-          "perf-cell row's variant runs; its output group `manifest` the variant build's static manifests.",
+          "measurement of the variant; its output group `manifest` the variant build's static manifests.",
 )

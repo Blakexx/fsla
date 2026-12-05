@@ -26,8 +26,9 @@ structure that puts it there.
 - Work moved across a rendezvous is priced on the critical path first: reordering around a barrier cannot shorten
   warps that all do the same work.
 
-The floor gate's idle check reads this from a stamped run: a measured phase whose binding stream has no declared work
-and no declared overlap is refused unless declared serial with its reason ([floors](floors.md#the-idle-check)).
+A kernel's `:inspect` shows this from its stamped runs: a measured phase whose binding stream has no declared work and no
+declared overlap is idle time the work function must explain, declared serial with its reason or named as a miss
+([floors](floors.md#a-kernels-measurements)).
 
 ## Two stages in flight
 
