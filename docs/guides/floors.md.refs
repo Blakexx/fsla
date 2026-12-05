@@ -4,6 +4,7 @@
 {"pinned_at": "02e1e162ed0a", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "c24f2ac9117b", "reviewed": true, "sha256": "", "target": "fsla_cu13/__init__.py"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "measure/floors"}
+{"pinned_at": "2d94cb1ce710", "reviewed": true, "sha256": "", "target": "measure/kernel_inspect.py"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tests/unit/test_floor_gate.py"}
 {"pinned_at": "c24f2ac9117b", "reviewed": true, "sha256": "", "target": "tests/unit/test_perf_run_tree.py"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/coverage.json::floor"}
