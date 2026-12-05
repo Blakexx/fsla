@@ -43,12 +43,11 @@ def timed(cell, params):
     (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it.
     `params["decode_eight_warps"]`, true only in the 8-against-16-warps comparison's entries, asks for decode's
     measurement-only eight-warps build (`--//:decode_eight_warps`) the same way."""
-    form = params.get("form", "events")
     offered = arms(cell, stamped=bool(params.get("stamped", False)),
                    decode_eight_warps=bool(params.get("decode_eight_warps", False)))
     if params["arm"] not in offered:
         raise LookupError(f"{cell.name}: this tree runs no arm {params['arm']} there; it runs {sorted(offered)}")
-    return offered[params["arm"]](form=form)
+    return offered[params["arm"]]()
 
 
 def read_clock() -> float | None:
@@ -172,9 +171,9 @@ def _kernel_carried(subject: str, spec) -> bool:
     return True
 
 
-def _build(name: str, spec, form: str):
-    """The subject `name` on the cell `spec`, timed by devtools' stopwatch `form` (`fsla_devtools.timing.stopwatch`: `events`,
-    the call as a caller pays it; `graph_replay`, its launches captured once and replayed, the device's time)."""
+def _build(name: str, spec):
+    """The subject `name` on the cell `spec`, timed by devtools' stopwatch (`fsla_devtools.timing.stopwatch`: each call's host
+    time, its GPU time and its kernels' windows)."""
     import torch
     from fsla_devtools.timing import Timed
     from fsla_devtools.timing.stopwatch import stopwatch
@@ -193,7 +192,7 @@ def _build(name: str, spec, form: str):
     BUILD_CONFIG = _build_config()
     props = torch.cuda.get_device_properties(0)
 
-    call, instrument = stopwatch(form, launch.call)
+    call, instrument = stopwatch(launch.call)
     cell = {"cell": spec.name, "kind": spec.kind, "subject": name, "level": subject.level,
             "state": spec.state, "backing": spec.backing, "tokens": spec.tokens, "d_v": spec.dv,
             "widths": list(spec.routing.topology),
