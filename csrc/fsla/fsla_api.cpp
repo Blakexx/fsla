@@ -21,6 +21,8 @@
 #include "common/torch_seam.cuh"
 #include "common/stamp_rows.cuh"
 #include "plan/prefill_launch.h"
+#include "src/carry_plan/carry_plan.cuh"
+#include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
 
 using fsla::check_arch_table;
@@ -70,9 +72,14 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
-      //: no kernel is built that declares its sites or its warps' roles: a record names its warps by their kind alone
-      [](warpline::host::Record&, const std::string&, int64_t) {},
-      [](const std::string&, int64_t, int64_t) { return std::string("warp"); });
+      //: each built kernel's sites and its warps' roles: the planning launch's alone; any other record names its warps by their kind
+      [](warpline::host::Record& rec, const std::string& kernel, int64_t) {
+        if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
+      },
+      [](const std::string& kernel, int64_t cta, int64_t) {
+        if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
+        return std::string("warp");
+      });
 }
 #endif
 
@@ -85,6 +92,12 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("sm_clock_ghz(int spin_cycles=20000000) -> float");
   m.def("l2_fetch_grain(int device) -> int");
   m.def("set_l2_fetch_grain(int bytes, int device) -> ()");
+
+  // ---- the carry's planning launch -------------------------------------------
+  m.def(
+      "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
+      "int dv, int writers, Tensor density, Tensor(a!) workspace, int[] descriptor) -> ()");
+  m.def("fsla_carry_plan_arms() -> int[][]");
 
   // ---- the planner: the descriptors, the segments, the steps' bytes and the launch queries (host only) ------------
   m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
@@ -128,6 +141,8 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("sm_clock_ghz", TORCH_BOX(&fsla::sm_clock_ghz));
   m.impl("l2_fetch_grain", TORCH_BOX(&fsla::l2_fetch_grain));
   m.impl("set_l2_fetch_grain", TORCH_BOX(&fsla::set_l2_fetch_grain));
+  m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
+  m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));
 #if FSLA_STAMPED
   m.impl("fsla_trace_bind", TORCH_BOX(&trace_bind_op));
   m.impl("fsla_trace_launches", TORCH_BOX(&trace_launches_op));

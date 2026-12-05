@@ -2,6 +2,12 @@
  "lint": "gate_gaps",
  "findings": [
   {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "message": "the byte tile `Table` is handed to `layout_of`, which carves it at run time: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
+   "line_sha256": "5bdb1352d726f0e1",
+   "count": 1
+  },
+  {
    "path": "csrc/fsla/src/common/l2_grain.cu",
    "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "9729e65bbaf1bb09",

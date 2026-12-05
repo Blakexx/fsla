@@ -10,7 +10,7 @@ SRC_DIRS = ["carry", "carry_plan", "common", "common/atoms", "common/plan", "dec
 
 #: the directories of `src/` that hold headers, each with its headers' self-check units: a family whose kernel is not built holds its
 #: `arms.bzl` alone
-HEADER_DIRS = ["common", "common/atoms", "common/plan"]
+HEADER_DIRS = ["carry_plan", "common", "common/atoms", "common/plan"]
 
 #: what every unit of the tree compiles against: the include roots (`//csrc/fsla:headers`, every directory's headers), the planner's headers, the vendored
 #: CUTLASS, the generated headers and the interpreters' and torch's headers

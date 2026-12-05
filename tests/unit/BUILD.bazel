@@ -185,6 +185,26 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_carry_plan_stamps",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//csrc/fsla/src/carry_plan:sources",
+        "//measure/floors:carry_plan_work.py",
+        "//measure/floors:carry_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:budgets/carry_plan.json",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
     name = "test_carry_units",
     data = [
         "//fsla/ops:_ext",
@@ -265,6 +285,7 @@ cpu_test(
         "//csrc/fsla:sources",
         "//measure/floors:BUILD.bazel",
         "//tests/unit:test_carry_plan.py",
+        "//tests/unit:test_carry_plan_stamps.py",
         "//tests:conftest.py",
         "//tests/oracle:test_carry_vs_oracle.py",
         "//tests/oracle:test_decode_vs_oracle.py",
@@ -1831,6 +1852,7 @@ test_suite(
         ":test_bank_model",
         ":test_bench_provider",
         ":test_carry_plan",
+        ":test_carry_plan_stamps",
         ":test_carry_units",
         ":test_central_cells",
         ":test_closed_world_arch_gate",

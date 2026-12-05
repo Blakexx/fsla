@@ -1,12 +1,12 @@
 """THE EXTENSION'S UNITS: every hand-written unit under src/, each arm family's units for each built architecture
 (`bazel/arms.bzl`), the registration unit, the generated headers and the device stamp (docs/guides/build-graph.md#compile)."""
 
-load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS")
+load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "CONTRACT_KERNELS", "arm_family")
 load("//bazel:defs.bzl", "census_test", "committed_file", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
 load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DOMAINS", "CARRY_KEY")
-load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KEY")
+load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
 load("//csrc/fsla/src/decode:arms.bzl", "DECODE_KEY")
 load("//csrc/fsla/src/produce:arms.bzl", "PRODUCE_ARMS", "PRODUCE_DOMAINS", "PRODUCE_KEY")
 load("//csrc/fsla/src/intra:arms.bzl", "INTRA_ARMS", "INTRA_DOMAINS", "INTRA_KEY")
@@ -209,8 +209,27 @@ with_contract(
     target = ":plan_tool",
 )
 
-#: EACH FAMILY'S ARMS, NOT BUILT: its kernel is not built, so it makes its rows, its table and a selection naming no arm, and no unit or
-#: declaration (bazel/arms.bzl's `arm_family` with `built = False`)
+#: THE PLANNING LAUNCH'S ARMS, each its own unit (csrc/fsla/src/carry_plan/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
+arm_family(
+    name = "carry_plan",
+    arms = CARRY_PLAN_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = CARRY_PLAN_DECLARATIONS,
+    domains = CARRY_PLAN_DOMAINS,
+    includer = "csrc/fsla/src/carry_plan/carry_plan.cu",
+    kernel = CARRY_PLAN_KERNEL,
+    key = CARRY_PLAN_KEY,
+    stamped_declarations = CARRY_PLAN_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "carry_plan/carry_plan_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_CARRY_PLAN_ARM_DEFINE",
+        "deps": UNIT_DEPS,
+    },
+)
+
+#: EACH OTHER FAMILY'S ARMS, NOT BUILT: its kernel is not built, so it makes its rows, its table and a selection naming no arm, and no unit
+#: or declaration (bazel/arms.bzl's `arm_family` with `built = False`)
 #: THE CARRY'S ARMS (csrc/fsla/src/carry/arms.bzl)
 arm_family(
     name = "carry",
@@ -220,17 +239,6 @@ arm_family(
     domains = CARRY_DOMAINS,
     includer = "the carry family's host half, not built",
     key = CARRY_KEY,
-)
-
-#: THE PLANNING LAUNCH'S ARMS (csrc/fsla/src/carry_plan/arms.bzl)
-arm_family(
-    name = "carry_plan",
-    arms = CARRY_PLAN_ARMS,
-    built = False,
-    built_archs = BUILT_ARCHS,
-    domains = CARRY_PLAN_DOMAINS,
-    includer = "the carry_plan family's host half, not built",
-    key = CARRY_PLAN_KEY,
 )
 
 #: THE PRODUCER'S ARMS (csrc/fsla/src/produce/arms.bzl)
