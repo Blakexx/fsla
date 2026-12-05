@@ -30,8 +30,20 @@ rounds' spread, the clock and the box, storing nothing, so a tree with uncommitt
 :time.store` stores the same measurement at its label, refusing uncommitted changes, and the gate reads the stored one. The
 op's own `:time` times the whole call, the host's work included (the direct `events` stopwatch), and has no warpline run.
 
+`:floor` is the gate on the stored time (`kernel_time_floor`, bazel/floor.bzl): the newest stored `:time` in the pinned
+data (`stored_time`: its median and the clock it ran at), and the kernel's work function priced by warpline's floor at that
+clock (`warpline floor --time`): within the project's factor (`FACTOR`) of the floor and not under it. A kernel known to be
+over its bound has an OWED gate (`owed = "<why>"`): it passes while the kernel is over and fails once it is within, so a
+kernel that arrives flips it. `:inspect` is for debugging and inspection, never a gate: one warpline session over the
+kernel's call on its cell (`measure/kernel_inspect.py`, an instrument on a card that keeps its directory, `inspect.dir`),
+the plain library profiled -- its samples grouped into the kernel's regions file beside it, its time-sampled series -- and
+the coarse-stamped library's record, merged into one view (warpline's set: each variant's cost against plain, the merged
+record, the samples laid under the stamped phases, a trace).
+
     bazel build //csrc/fsla/src/carry_plan:time          # the planning launch, timed and printed
     bazel build //csrc/fsla/src/carry_plan:time.store    # the same, stored at @fsla//csrc/fsla/src/carry_plan:time
+    bazel test //csrc/fsla/src/carry_plan:floor          # the stored time against the floor
+    bazel build //csrc/fsla/src/carry_plan:inspect       # the session, kept in .bazel/bin/.../inspect.dir
 
 ## A kernel's gate
 

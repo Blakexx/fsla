@@ -45,6 +45,15 @@ exports_files(
     visibility = ["//tests/integration:__pkg__", "//tests/oracle:__pkg__", "//tests/unit:__pkg__"],
 )
 
+#: a kernel's `:inspect`'s tool and the task each of its variants runs (csrc/fsla/src/<kernel>/BUILD.bazel)
+exports_files(
+    [
+        "kernel_inspect.py",
+        "inspect_task.py",
+    ],
+    visibility = ["//csrc/fsla/src:__subpackages__"],
+)
+
 
 #: the Python a timing entry's executor imports, beside the library its bundle carries: this package, the `fsla` package,
 #: the contract registry `hardware` and the arm families' one reader with the registry it reads
@@ -61,6 +70,7 @@ filegroup(
     ],
     visibility = [
         "//:__pkg__",
+        "//csrc/fsla/src:__subpackages__",
         "//measure/floors:__pkg__",
     ],
 )

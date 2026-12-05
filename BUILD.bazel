@@ -82,6 +82,7 @@ fsla_extension(
     #: the unit lints read the units it links; the test tiers import it (a target a test file, in its tier's package); a timing entry's bundle carries it
     visibility = [
         "//csrc/fsla:__pkg__",
+        "//csrc/fsla/src:__subpackages__",
         "//measure:__pkg__",
         "//measure/floors:__pkg__",
         "//tests:__pkg__",
@@ -110,7 +111,10 @@ fsla_extension(
 stamped_library(
     name = "library_stamped",
     library = ":library",
-    visibility = ["//measure/floors:__pkg__"],
+    visibility = [
+        "//csrc/fsla/src:__subpackages__",
+        "//measure/floors:__pkg__",
+    ],
 )
 
 #: THE BUILD VARIANTS a perf-cell row may name beside the shipped build and the stamped variant (`perf_run`'s `variants`, bazel/perf_run.bzl):
