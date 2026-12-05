@@ -29,14 +29,16 @@ def records_root(files: list[Path]) -> Path | None:
 
 
 def time_of(session: dict, record: str) -> dict:
-    """`{"ns", "clock_ghz", "run", "member"}` of a stored session: its one member's median time and the clock it ran at."""
+    """`{"ns", "clock_ghz", "run", "member"}` of a stored session: its one member's median GPU time (the stopwatch's device
+    time of its kernels) and the clock it ran at."""
     members = session.get("members", [])
     if len(members) != 1:
         raise SystemExit(f"stored time: {record}'s session timed {len(members)} members; a kernel's :time times one")
     member = members[0]
     if member.get("status") != "ok":
         raise SystemExit(f"stored time: {record}'s member {member.get('owner')} failed: {member.get('error')}")
-    ms = [s["ms"] for s in session.get("samples", []) if s["member"] == member["id"]]
+    #: a session from before the one stopwatch holds one time a call, its replayed launch's: the device's own, its GPU time
+    ms = [s.get("gpu_ms", s["ms"]) for s in session.get("samples", []) if s["member"] == member["id"]]
     clock = session.get("clock") or {}
     if not ms or not clock.get("before") or not clock.get("after"):
         raise SystemExit(f"stored time: {record}'s session holds no samples or read no clock")

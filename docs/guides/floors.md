@@ -22,13 +22,14 @@ line. The pricing and the judging are warpline's (`warpline.floor`, at the commi
 ## <a id="a-kernels-measurements"></a>A kernel's measurements
 
 A kernel's measurements live next to it, in its own `BUILD.bazel` (`csrc/fsla/src/<kernel>/`). `:time` is the iterative run and
-the canonical time: a devtools timing session (`device_session(..., split_store = True)`) over the kernel's replay entry
-(`//measure:<arm>_<cell>_replay`: its launch captured once into a CUDA graph and each replay timed, devtools' `graph_replay`
-stopwatch, so the time is the device's and not the host's issuing), on a card to itself at its own clock, which the session
-records; Modal or a box runs it, whichever the router places it on. `bazel build :time` measures and prints the median, its
-rounds' spread, the clock and the box, storing nothing, so a tree with uncommitted changes is measured; `bazel build
-:time.store` stores the same measurement at its label, refusing uncommitted changes, and the gate reads the stored one. The
-op's own `:time` times the whole call, the host's work included (the direct `events` stopwatch), and has no warpline run.
+the canonical time: a devtools timing session (`device_session(..., split_store = True)`) over the kernel's timing entry
+(`//measure:<arm>_<cell>`), on a card to itself at its own clock, which the session records; Modal or a box runs it,
+whichever the router places it on. devtools' one stopwatch gives every call its host time, its GPU time (its kernels' own
+device time, from activity tracing) and its breakdown (each kernel's window in the call's host window, and where the device
+waited on the host). `bazel build :time` measures and prints them, its rounds' spread, the clock and the box, storing
+nothing, so a tree with uncommitted changes is measured; `bazel build :time.store` stores the same measurement at its label,
+refusing uncommitted changes, and the gate reads the stored GPU time. The op's own `:time` is the same session over the
+whole call, and has no warpline run.
 
 `:floor` is the gate on the stored time (`kernel_time_floor`, bazel/floor.bzl): the newest stored `:time` in the pinned
 data (`stored_time`: its median and the clock it ran at), and the kernel's work function priced by warpline's floor at that

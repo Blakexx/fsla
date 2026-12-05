@@ -36,15 +36,12 @@ def test_the_subjects_table_is_the_roster():
 
 def test_every_subject_is_one_entry_on_every_cell_of_its_kind_it_takes():
     _namespace, entries, _sides = evaluate()
-    declared = {(e["params"]["arm"], e["cells"][0].removeprefix("@fsla_cells//:")) for e in entries
-                if e["params"].get("form", "events") == "events"}
+    declared = {(e["params"]["arm"], e["cells"][0].removeprefix("@fsla_cells//:")) for e in entries}
     for name, subject in SUBJECTS.items():
         wanted = {c for c, f in facts().items() if f["kind"] == subject.kind
                   and (not subject.decodes or f["decode_steps"] > 0)}
         assert {c for arm, c in declared if arm == name} == wanted, name
-    #: a replay entry is its direct entry's name and `_replay`, its stopwatch devtools' `graph_replay`
-    assert all(e["name"] == f"{e['params']['arm']}_{e['cells'][0].removeprefix('@fsla_cells//:')}"
-               + ("_replay" if e["params"].get("form") == "graph_replay" else "") for e in entries)
+    assert all(e["name"] == f"{e['params']['arm']}_{e['cells'][0].removeprefix('@fsla_cells//:')}" for e in entries)
     assert all(e["executor"] == "measure.provider:timed" for e in entries)
 
 

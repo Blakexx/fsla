@@ -886,11 +886,14 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
     store_item(a, k, v, rows, tid);
   }
 
-  //: THE FLAG: one thread spins on the acquire, the CTA's barrier hands it on; then the plan's tiles, once
+  //: THE FLAG: each warp's lane 0 spins on the acquire and its warp reconverges before the CTA's barrier, so no warp reaches the
+  //: barrier with a lane still spinning (the barrier counts a warp arrived when its other lanes are: one spinning thread let the
+  //: rest of the CTA through before the plan was published); then the plan's tiles, once
   phase(stamps, sites::kWait);
-  if (tid == 0) {
+  if ((tid & 31) == 0) {
     while (ops::flag_acquire(ready) == 0u) __nanosleep(64);
   }
+  __syncwarp();
   __syncthreads();
   phase(stamps, sites::kWrite);
   const auto* const plan = reinterpret_cast<const CarryPlan*>(workspace);

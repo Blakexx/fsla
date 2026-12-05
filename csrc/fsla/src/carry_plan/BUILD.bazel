@@ -5,9 +5,8 @@ and THE PLANNING LAUNCH'S MEASUREMENTS (docs/guides/floors.md#a-kernels-measurem
     bazel build //csrc/fsla/src/carry_plan:time.store     # the same, stored at its label
     bazel test //csrc/fsla/src/carry_plan:floor           # the stored time against the floors (csrc/fsla/src.bzl)."""
 
-load("//bazel:defs.bzl", "device_session", "instrument", "tree_part")
-load("//bazel:lines.bzl", "library_lines")
-load("//bazel:floor.bzl", "kernel_time_floor")
+load("//bazel:defs.bzl", "tree_part")
+load("//bazel:measurements.bzl", "kernel_measurements")
 load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
 
 package(default_visibility = ["//visibility:public"])
@@ -39,80 +38,16 @@ header_units(
 #: this package's part of the tree the checks read
 tree_part()
 
-#: THE CELL the planning launch is measured on: the carry's central cell (four levels of 256, 65,536 tokens)
-CELL = "carry-alt-k4-256x256-T65536"
-
-#: `:time`, THE ITERATIVE RUN AND THE CANONICAL TIME: the planning launch alone on its cell, a devtools timing session (interleaved
-#: rounds) of its launch captured once and replayed (devtools' `graph_replay` stopwatch: the device's time), on a card to itself
-#: at its own clock, which it records; any provider whose card serves `sm_90a` runs it. `bazel build :time` prints it, `:time.store`
-#: stores it
-device_session(
-    name = "time",
-    clock = "//measure:clock",
-    entries = ["//measure:carry_plan_" + CELL + "_replay"],
-    needs = [
-        "sm_90a",
-        "gpu_exclusive",
-    ],
-    split_store = True,
-)
-
-#: `:floor`, THE GATE: the newest stored `:time` (the pinned data's) against the planning launch's floor on its cell, priced at the
-#: clock the time ran at -- within the project's factor of it, and not under it
-kernel_time_floor(
-    name = "floor",
-    cell = CELL,
-    #: restored as it was (under 1% of a prefill call) and known over its bound: its trial climb meets it, then flips this
+#: THE PLANNING LAUNCH'S MEASUREMENTS (bazel/measurements.bzl): `:time` (its launch's host and GPU time) and
+#: `:inspect` at the card's own clock, `:floor` on the stored time -- an owed gate: restored as it was (under 1% of a prefill call)
+#: and known over its bound, its trial climb meets it, then flips it
+kernel_measurements(
+    arm = "carry_plan",
+    cell = "carry-alt-k4-256x256-T65536",
+    data = ["//csrc/fsla:carry_plan_table"],
+    kernel = "void fsla::carry_plan::detail::carry_plan_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)900}>, (int)2>" +
+             "(fsla::carry_plan::detail::Args, const unsigned char *, unsigned char *)",
     owed = "the planning launch was restored from the archive as it was, 7x its floor",
+    regions = ":carry_plan.regions.json",
     work = "carry_plan_work:work",
-)
-
-#: the shipped library's line listing, which `:inspect` groups the profile's samples by into the regions
-library_lines(
-    name = "lines",
-    library = "//:library",
-)
-
-#: `:inspect`, FOR DEBUGGING AND INSPECTION: one warpline session over the planning launch's call on its cell (`measure/kernel_inspect.py`),
-#: the plain library profiled (its samples grouped into `carry_plan.regions.json`'s regions, its time-sampled series) and the
-#: coarse-stamped library's record, merged into one view; `bazel build :inspect` keeps the session's directory (`inspect.dir`)
-instrument(
-    name = "inspect",
-    timeout_s = 1800,
-    arguments = [
-        "carry_plan",
-        CELL,
-        "--kernel",
-        "void fsla::carry_plan::detail::carry_plan_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)900}>, (int)2>" +
-        "(fsla::carry_plan::detail::Args, const unsigned char *, unsigned char *)",
-        "--regions",
-        "$(rootpath :carry_plan.regions.json)",
-        "--lines",
-        "$(rootpath :lines)",
-    ],
-    data = [
-        ":carry_plan.regions.json",
-        ":lines",
-        "//:library",
-        "//:library_stamped",
-        "//csrc/fsla:carry_plan_table",
-        "//measure:bundle_code",
-        "//measure:inspect_task.py",
-        "@nsight_compute//:files",
-        "@nsight_compute//:ncu",
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
-    ],
-    keep_dir = True,
-    needs = [
-        "sm_90a",
-        "gpu_exclusive",
-        "gpu_counters",
-    ],
-    tags = ["manual"],
-    tool = "//measure:kernel_inspect.py",
 )

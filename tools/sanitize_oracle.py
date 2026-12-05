@@ -110,15 +110,9 @@ _FAMILIES = {
         kernel="fsla::carry_plan::detail::carry_plan_kernel",
         present=True,
     ),
-    #: the planning launch's timing entry in the replay form, as its `:time` session calls it
+    #: the planning launch's timing entry, as its `:time` session calls it
     "carry_plan_timed": Family(
-        test="tests/unit/test_bench_provider.py::test_the_planning_launchs_replay_entry_times_its_launch_call_after_call",
-        kernel="fsla::carry_plan::detail::carry_plan_kernel",
-        present=True,
-    ),
-    #: the planning launch captured into a CUDA graph and replayed (a kernel's `:time`, devtools' `graph_replay` stopwatch)
-    "carry_plan_replay": Family(
-        test="tests/unit/test_carry_plan.py::test_the_launch_captured_into_a_cuda_graph_replays_the_eager_launchs_workspace[design]",
+        test="tests/unit/test_bench_provider.py::test_the_planning_launchs_entry_times_its_launch_call_after_call",
         kernel="fsla::carry_plan::detail::carry_plan_kernel",
         present=True,
     ),

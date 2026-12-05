@@ -54,13 +54,8 @@ def entry_name(arm, cell):
     """A timing entry's name: its arm and its cell."""
     return "%s_%s" % (arm, cell)
 
-#: THE KERNELS' REPLAY ENTRIES: a kernel subject's launch also timed captured once and replayed (devtools' `graph_replay`
-#: stopwatch: the device's time, the host's issuing done once), `<arm>_<cell>_replay`; the kernel's own `:time` session names it
-REPLAYED = ["carry_plan"]
-
 def timing_entries():
-    """One timing entry an arm and a cell (`measure.provider:timed`, the arm its `params` name), and a replay entry beside it
-    for a kernel in `REPLAYED`; returns the names."""
+    """One timing entry an arm and a cell (`measure.provider:timed`, the arm its `params` name); returns the names."""
     names = []
     for arm, (kind, decodes) in SUBJECTS.items():
         for cell, fields in sorted(CELLS.items()):
@@ -73,14 +68,6 @@ def timing_entries():
                 params = {"arm": arm},
             )
             names.append(entry_name(arm, cell))
-            if arm in REPLAYED:
-                timing_entry(
-                    name = entry_name(arm, cell) + "_replay",
-                    cells = ["@fsla_cells//:" + cell],
-                    executor = "measure.provider:timed",
-                    params = {"arm": arm, "form": "graph_replay"},
-                )
-                names.append(entry_name(arm, cell) + "_replay")
     return names
 
 def diff_sides():

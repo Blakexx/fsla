@@ -7,5 +7,5 @@
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "measure/cells"}
 {"pinned_at": "f2df268241e3", "reviewed": true, "sha256": "", "target": "measure/data.py"}
 {"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "d5c859198a804f6b", "target": "measure/provider.py::read_clock"}
-{"pinned_at": "7f01b72b8557", "reviewed": true, "sha256": "6099a71eb3015d15", "target": "measure/provider.py::timed"}
+{"pinned_at": "278c05ac50cc", "reviewed": true, "sha256": "02cca739b6d1d654", "target": "measure/provider.py::timed"}
 {"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"}
