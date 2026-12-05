@@ -20,8 +20,9 @@ Paper: *(link on publication)* · Citation: [below](#citation)
 
 Hopper (`sm_90a`) is the one architecture built; an architecture that is not built refuses to build and refuses to load
 ([`docs/specs/platform/targets.md`](docs/specs/platform/targets.md)). What each kernel accepts is the generated table
-below. No kernel is built: a call of the producer's, the prefill's (the planning launch, the carry, the intra, the readout)
-or decode's is refused by name (`fsla.ops._ext.KernelNotBuilt`), and the fp64 oracle (`fsla.naive_fsla`) stands. A prefill call of a value width its kernels do not build is refused by name, and no call carrying a
+below. The carry's planning launch is the one kernel built (`fsla.ops.carry_plan.plan_carry`): a call of the producer's, the
+prefill's (the carry, the intra, the readout) or decode's is refused by name (`fsla.ops._ext.KernelNotBuilt`), and the fp64
+oracle (`fsla.naive_fsla`) stands. A prefill call of a value width its kernels do not build is refused by name, and no call carrying a
 gradient runs.
 
 ## What the interface looks like

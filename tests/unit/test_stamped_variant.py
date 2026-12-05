@@ -54,9 +54,7 @@ def test_the_shipped_build_reads_no_clock_but_the_clock_instruments():
     assert "SR_CLOCKLO" in refused[0] and "SR_GLOBALTIMERLO" in refused[0]
 
 
-def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_elsewhere(monkeypatch):
-    #: the gate's verdict on two stamped kernels of its own: the library's list names none while no library kernel is built
-    monkeypatch.setattr(clock_gate, "STAMPED_KERNELS", ("first_kernel", "last_kernel"))
+def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_elsewhere():
     every = {f"void fsla::x::{k}<(int)1>(P)": STAMPED_EDGES for k in clock_gate.STAMPED_KERNELS}
     assert judged({**every, CLOCK: ["CS2R R2, SR_CLOCKLO"], OTHER: ["NOP"]}, stamped=True) == []
     #: a stamped kernel the switch did not reach: its edges are not compiled in

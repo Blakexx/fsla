@@ -97,6 +97,7 @@ fsla_extension(
         for family in ARM_FAMILIES
     ] + [
         "//csrc/fsla:registration",
+        "//csrc/fsla/src/carry_plan:units",
         "//csrc/fsla/src/common:runtime",
         "//csrc/fsla/src/common:stamp_unit",
         "//csrc/fsla/src/common:units",

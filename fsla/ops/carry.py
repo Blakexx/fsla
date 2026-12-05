@@ -17,8 +17,8 @@ window and its state's form), refusing operands of another form. The output line
 the same plane for an update in place) the box each stores at exit: planes of the dense state's page format in its leaf
 order (:mod:`fsla._state`); a call with neither runs from a zero state and stores none.
 
-THE KERNEL IS NOT BUILT: :func:`carry` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`, naming the planning
-launch and the carry its one extension call runs).
+THE KERNEL IS NOT BUILT: :func:`carry` refuses every call by name (:class:`fsla.ops._ext.KernelNotBuilt`, naming the carry; the
+planning launch its one extension call runs is built, :func:`fsla.ops.carry_plan.plan_carry`).
 
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """
@@ -42,7 +42,7 @@ def carry(routes, values, masks, density, descriptor, state_in=None, state_out=N
     cells'. ``workspace`` is the planning launch's, zeroed (:func:`fsla.ops.carry_plan.plan_workspace`, the prefill's
     call builds it); None makes one. ``descriptor`` is the call's (:class:`fsla.ops.descriptor.Descriptor`, the prefill's:
     `fsla.engine.prefill_call.descriptor_of`), whose arm the planning launch's and the carry's matchers pick."""
-    not_built("carry_plan", "carry")
+    not_built("carry")
 
 
 def sm_clock_ghz() -> float | None:

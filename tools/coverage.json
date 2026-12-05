@@ -16,6 +16,29 @@
   "layout": "the swizzle's round-trip test (docs/rules/kernels/memory-layout.md): its shared-memory tiles written through the writers' layout and read back through the readers', a test whose name says round_trip; exempt for a kernel with no shared-memory tile"
  },
  "kernels": {
+  "carry_plan_kernel": {
+   "oracle": "tests/unit/test_carry_plan.py",
+   "sanitizer": "carry_plan",
+   "budget": "tools/budgets/carry_plan.json",
+   "phases": "tests/unit/test_carry_plan_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:carry_plan.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry_plan.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
+   "floor": {
+    "owed": "work function written (measure/floors/carry_plan_work.py: its bytes the carve's and the workspace's C++ through plan_tool, its instructions its budget's lines, tools/budgets/carry_plan.json), its gate `//measure/floors:carry_plan_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry_plan.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+   },
+   "unit": "tests/unit/test_carry_plan.py",
+   "integration": {
+    "owed": "no integration test runs the planning launch in the prefill: T250's composition"
+   },
+   "first_run": "//tests:unit_cuda",
+   "layout": {
+    "exempt": "no swizzled tile: the search's arrays and the writers' stage are read where they are written, element by element, unswizzled"
+   }
+  },
   "csrc_stamp_kernel": {
    "oracle": "tests/unit/test_build_stamp.py",
    "sanitizer": {

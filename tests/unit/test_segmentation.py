@@ -452,7 +452,6 @@ def test_the_librarys_plan_on_the_card_is_the_cases_at_the_cards_window_and_its_
 
 
 @pytest.mark.cuda
-@pytest.mark.requires_kernel("carry_plan")
 @_ON_A_CARD
 def test_a_steps_workspace_on_the_card_is_the_size_its_allocation_is_made_by():
     from fsla.ops.carry_plan import plan_workspace

@@ -59,6 +59,7 @@ DEVICE_TUS = tuple(sorted(SRC.glob("*/*.cu")))
 #: does launch acquires an exemption.
 _LAUNCHLESS = {
     "intra_footprint": "a host derivation over the widths; no device work",
+    "fsla_carry_plan_arms": "reads the built arm set out of compile-time constants",
     "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract "
     "(common/plan/environment.cu); no device work",
     "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on "

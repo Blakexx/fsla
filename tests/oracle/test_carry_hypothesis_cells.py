@@ -55,7 +55,7 @@ def drawn_cells(draw) -> Cell:
 
 #: its hang guard: 10x 25 drawn cells at the fixed cells' slowest, 1.3 s on the H100 (2026-12-02), about 330 s;
 #: unmeasured itself
-@pytest.mark.requires_kernel("carry_plan", "carry")
+@pytest.mark.requires_kernel("carry")
 @pytest.mark.timeout(330)
 @settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(spec=drawn_cells())

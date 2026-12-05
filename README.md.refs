@@ -23,6 +23,7 @@
 {"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "51f7acfb2d34c7cf", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "d58ac8793f37", "reviewed": true, "sha256": "b5053bd9bc21719e", "target": "fsla/__init__.py::tied"}
 {"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
+{"pinned_at": "7c422195f75d", "reviewed": true, "sha256": "2b9009b9c3738916", "target": "fsla/ops/carry_plan.py::plan_carry"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "measure"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "tests"}

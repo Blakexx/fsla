@@ -176,7 +176,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   declaration is refused at analysis, naming the field: a row of the wrong width, a value outside its domain, a duplicate,
   or rows out of canonical order (an arm's index is what the header and the unit names say, so it is the
   declaration's, not where a row was typed). `tests/BUILD.bazel`'s `fixture` family exercises the macro on three rows,
-  `tests/unit/test_arm_family.py` reading what it made. `ARM_FAMILIES` is the one list of shipped families (empty: no kernel is built): the build's
+  `tests/unit/test_arm_family.py` reading what it made. `ARM_FAMILIES` is the one list of shipped families (the planning launch's alone: no other kernel is built): the build's
   parameters, record and gates are made for each name in it, so a family joins by being named there and declared beside its
   kernel with `built` left true.
 - `--threads` IS THE UNIT'S ARCHITECTURE COUNT (`bazel/cuda.bzl`): nvcc runs one cicc a `-gencode` target, so more buys
