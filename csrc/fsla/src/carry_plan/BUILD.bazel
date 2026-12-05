@@ -1,6 +1,9 @@
-"""THE `src/carry_plan` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check units (csrc/fsla/src.bzl)."""
+"""THE `src/carry_plan` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check unit,
+and THE PLANNING LAUNCH'S MEASUREMENTS (docs/guides/floors.md#a-kernels-measurements): `:time`, its bare time on its cell.
 
-load("//bazel:defs.bzl", "tree_part")
+    bazel build //csrc/fsla/src/carry_plan:time        # timed on a card to itself, stored at its labels (csrc/fsla/src.bzl)."""
+
+load("//bazel:defs.bzl", "device_session", "tree_part")
 load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
 
 package(default_visibility = ["//visibility:public"])
@@ -31,3 +34,21 @@ header_units(
 
 #: this package's part of the tree the checks read
 tree_part()
+
+#: THE CELL the planning launch is measured on: the carry's central cell (four levels of 256, 65,536 tokens)
+CELL = "carry-alt-k4-256x256-T65536"
+
+#: `:time`, THE ITERATIVE RUN AND THE CANONICAL TIME: the planning launch alone on its cell, a devtools timing session (interleaved
+#: rounds) of its launch captured once and replayed (devtools' `graph_replay` stopwatch: the device's time), on a card to itself
+#: at its own clock, which it records; any provider whose card serves `sm_90a` runs it. `bazel build :time` prints it, `:time.store`
+#: stores it
+device_session(
+    name = "time",
+    clock = "//measure:clock",
+    entries = ["//measure:carry_plan_" + CELL + "_replay"],
+    needs = [
+        "sm_90a",
+        "gpu_exclusive",
+    ],
+    split_store = True,
+)

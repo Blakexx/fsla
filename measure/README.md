@@ -24,8 +24,10 @@ is fsla's reading:
   order is the cell's density's), its values, and a dense state, empty or holding a carried cell's entry (`seed`).
 
 **`BUILD.bazel`, `entries.bzl` — THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS'
-STORES.** `entries.bzl` declares one `timing_entry` an arm and a cell (`<arm>_<cell>`): every subject of `subjects.py`
-on every central cell of its kind it takes (`@fsla_cells//:cells.bzl`), each an arm of `provider.py`'s `timed` in this
+STORES.** `entries.bzl` declares one `timing_entry` an arm and a cell (`<arm>_<cell>`), and for a kernel in `REPLAYED`
+its replay entry beside it (`<arm>_<cell>_replay`: devtools' `graph_replay` stopwatch, the `form` its `params` name): every
+subject of `subjects.py` on every central cell of its kind it takes (`@fsla_cells//:cells.bzl`), each an arm of
+`provider.py`'s `timed` in this
 tree's bundle (`bundle`: the Python below, the library, the arm tables laid out where `provider.py` reads them), and one
 `diff_side` a surface of `tests/oracle/sides.py` (`side_oracle`, `side_producer`, `side_carry-kernel`) in the sides'
 bundle. `clock` is the clock reader (`provider.py`'s `read_clock`). Each `device_session` is a session over entries,

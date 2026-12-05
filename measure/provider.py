@@ -43,11 +43,12 @@ def timed(cell, params):
     (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it.
     `params["decode_eight_warps"]`, true only in the 8-against-16-warps comparison's entries, asks for decode's
     measurement-only eight-warps build (`--//:decode_eight_warps`) the same way."""
+    form = params.get("form", "events")
     offered = arms(cell, stamped=bool(params.get("stamped", False)),
                    decode_eight_warps=bool(params.get("decode_eight_warps", False)))
     if params["arm"] not in offered:
         raise LookupError(f"{cell.name}: this tree runs no arm {params['arm']} there; it runs {sorted(offered)}")
-    return offered[params["arm"]]()
+    return offered[params["arm"]](form=form)
 
 
 def read_clock() -> float | None:
@@ -171,9 +172,12 @@ def _kernel_carried(subject: str, spec) -> bool:
     return True
 
 
-def _build(name: str, spec):
+def _build(name: str, spec, form: str):
+    """The subject `name` on the cell `spec`, timed by devtools' stopwatch `form` (`fsla_devtools.timing.stopwatch`: `events`,
+    the call as a caller pays it; `graph_replay`, its launches captured once and replayed, the device's time)."""
     import torch
     from fsla_devtools.timing import Timed
+    from fsla_devtools.timing.stopwatch import stopwatch
 
     from fsla.ops import carry as carry_ops
     from fsla.ops._ext import extension
@@ -189,15 +193,7 @@ def _build(name: str, spec):
     BUILD_CONFIG = _build_config()
     props = torch.cuda.get_device_properties(0)
 
-    def call() -> float:
-        start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-        torch.cuda.synchronize()
-        start.record()
-        launch.call()
-        end.record()
-        torch.cuda.synchronize()
-        return start.elapsed_time(end)
-
+    call, instrument = stopwatch(form, launch.call)
     cell = {"cell": spec.name, "kind": spec.kind, "subject": name, "level": subject.level,
             "state": spec.state, "backing": spec.backing, "tokens": spec.tokens, "d_v": spec.dv,
             "widths": list(spec.routing.topology),
@@ -205,7 +201,7 @@ def _build(name: str, spec):
             "family_stamp": int(stamp()), "device": torch.cuda.get_device_name(0),
             "sm": registry.device_arch(props.major, props.minor),
             "torch": torch.__version__, "sm_ghz_at_build": carry_ops.sm_clock_ghz()}
-    return Timed(call=call, built=cell, instrument="cuda_events", reset=launch.reset,
+    return Timed(call=call, built=cell, instrument=instrument, reset=launch.reset,
                  outside_allocator=launch.outside_allocator)
 
 

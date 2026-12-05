@@ -19,6 +19,20 @@ line. The pricing and the judging are warpline's (`warpline.floor`, at the commi
 - THE LAUNCH'S FLOOR is the larger of the SMs' own streams' phase floors summed in sequence and each device stream's work
   over the whole launch. Its stream binds the launch, and the idle check reads its family.
 
+## <a id="a-kernels-measurements"></a>A kernel's measurements
+
+A kernel's measurements live next to it, in its own `BUILD.bazel` (`csrc/fsla/src/<kernel>/`). `:time` is the iterative run and
+the canonical time: a devtools timing session (`device_session(..., split_store = True)`) over the kernel's replay entry
+(`//measure:<arm>_<cell>_replay`: its launch captured once into a CUDA graph and each replay timed, devtools' `graph_replay`
+stopwatch, so the time is the device's and not the host's issuing), on a card to itself at its own clock, which the session
+records; Modal or a box runs it, whichever the router places it on. `bazel build :time` measures and prints the median, its
+rounds' spread, the clock and the box, storing nothing, so a tree with uncommitted changes is measured; `bazel build
+:time.store` stores the same measurement at its label, refusing uncommitted changes, and the gate reads the stored one. The
+op's own `:time` times the whole call, the host's work included (the direct `events` stopwatch), and has no warpline run.
+
+    bazel build //csrc/fsla/src/carry_plan:time          # the planning launch, timed and printed
+    bazel build //csrc/fsla/src/carry_plan:time.store    # the same, stored at @fsla//csrc/fsla/src/carry_plan:time
+
 ## A kernel's gate
 
     load("//bazel:floor.bzl", "kernel_floor")

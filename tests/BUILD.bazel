@@ -265,6 +265,8 @@ device_lane(
         "//:tree",
         #: the planning family's cell runs the host planner as its reference (`tree/csrc/fsla/plan_tool`)
         "//csrc/fsla:plan_tool",
+        #: warpline's hardware facts, which a timing entry's build reads (hardware/registry.py's `warpline_facts_dir`)
+        "@warpline//:facts_files",
     ],
     #: A LARGE MEMORY NEED (Blake, 2026-12-02: the sanitizer declares a large one): compute-sanitizer over a torch process
     #: holds far more than a card worker's slot's share, so its worker runs it beside only what fits in its part of the
