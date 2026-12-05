@@ -4,9 +4,8 @@
 {"pinned_at": "7c422195f75d", "reviewed": true, "sha256": "9f2b6c851c83d6c6", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "540d5913e44a1cf3", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/dev.md"}
-{"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "86694f553d4e9af6", "target": "docs/guides/tools/dev_config.md#bootstrap"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "cb3f922d181f02f5", "target": "docs/guides/tools/dev_config.md#bootstrap"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/dev_config.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "48f58e5655db92e8", "target": "tools/kernels.py::demangle"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/lint_standards.py"}

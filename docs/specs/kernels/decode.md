@@ -25,9 +25,8 @@ warps, so eight warps hold at least twice the slots a warp sixteen do. A measure
 it, a binary's build record names it), builds every arm at eight warps: the 8-against-16-warps comparison at `G` 1 and 4. Its binary is held to its own declarations
 (its eight-warps declarations beside its arms: at eight warps the arms of `G` 1 and 2 and of `G` 4 at `d_v` 32 keep loads of a trip behind
 another load's wait, 18 and 27 at most, and the shipped `load_in_trip` stays only at `G` 8 and `G` 4 at `d_v` 64), measured, never a shipped
-arm's. The comparison runs as two perf-cell rows, `decode_step_g1` and `decode_step_g4` (`measure/floors/BUILD.bazel`), each timing the
-shipped build and this one in one session, the twins' times interleaved, the eight-warps records stored at `<row>.perf_run.decode_eight_warps`
-([`floors.md`](../../guides/floors.md#the-runs)).
+arm's. The comparison is a timing session of the shipped build and this one, interleaved, once the decode kernel is rebuilt with
+its measurements next to it ([`floors.md`](../../guides/floors.md#a-kernels-measurements)).
 
 ### <a id="its-cells"></a>Its cells
 
@@ -40,8 +39,8 @@ each component's SASS a trip), its record names a visit's prologue, walk and fin
 wait (a rendezvous of the CTA's warps), the walk's copies and the ring wait that learns them done, its take reads and items
 computed, and the geometry's and the fences' spans (its stamps header), its
 timing entries run on every decode cell (`measure/subjects.py`'s `decode_step`, the cell's operands and state built by
-`measure/cells/decode.py`), and its perf-cell row and floor gate are on `decode-alt-k4-256x256-carried-h4`
-(`measure/floors/BUILD.bazel`). A layer cell's decoded token is the layer's (`layer_decode`), not the step's.
+`measure/cells/decode.py`), and its `:time` and `:floor`, declared next to it when it is rebuilt, are on
+`decode-alt-k4-256x256-carried-h4`. A layer cell's decoded token is the layer's (`layer_decode`), not the step's.
 
 ## Why
 

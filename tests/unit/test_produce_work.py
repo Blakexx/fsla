@@ -19,9 +19,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "measure" / "floors"))
 
 import dev_config  # noqa: E402
-import perf_run  # noqa: E402
 import produce_solve  # noqa: E402
 import produce_work  # noqa: E402
+
+#: the SM clock the floors are priced at, GHz (bazel/floor.bzl's `CLOCK_GHZ`)
+FLOOR_CLOCK_GHZ = 1.98
 
 #: warpline's composers, which `produce_work.composition` imports: the pinned module's Python, handed in by the graph
 if dev_config.warpline_python() is not None:
@@ -163,6 +165,6 @@ def test_its_floor_is_warplines_on_the_h100():
     from warpline import floor
 
     cell = _cell(PERF_CELL)
-    result = floor.floor(floor.load_work(composed(cell)), hardware.rates_of("h100-80gb-hbm3"), cell, perf_run.FLOOR_CLOCK_GHZ)
+    result = floor.floor(floor.load_work(composed(cell)), hardware.rates_of("h100-80gb-hbm3"), cell, FLOOR_CLOCK_GHZ)
     assert result.ns > 0
     assert floor.metrics(result)

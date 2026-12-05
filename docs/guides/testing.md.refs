@@ -7,7 +7,7 @@
 {"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "ce870df200bc2a56", "target": "docs/guides/build-graph.md#committed-files"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/guides/census.md#the-readers-fail-where-they-must"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/measurement.md"}
-{"pinned_at": "8f5f62c0f5dd", "reviewed": true, "sha256": "ee234229456fbd12", "target": "docs/guides/measurement.md#the-data"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "a8187d4d5773dba3", "target": "docs/guides/measurement.md#the-data"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "b6143a25edc331d9", "target": "docs/guides/measurement.md#the-diffs"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/lint.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/testing/sanitizer.md"}

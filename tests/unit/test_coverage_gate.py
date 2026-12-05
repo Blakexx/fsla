@@ -30,13 +30,13 @@ def test_a_test_node_that_is_gone_does_not_resolve():
     assert not coverage.test_node_exists("tests/unit/no_such_file.py")
 
 
-def test_a_floor_pointer_is_a_kernel_floor_test():
-    assert coverage.floor_test_exists("//measure/floors:wiring_floor")  # the gate's own test (measure/floors/BUILD.bazel)
-    assert not coverage.floor_test_exists("//measure/floors:renamed_floor")
-    assert not coverage.floor_test_exists("//measure/floors:wiring_bound")
-    assert not coverage.floor_test_exists("//tests:wiring_floor")            # a floor gate outside the gates' package
-    assert coverage._check("k", "floor", "//measure/floors:renamed_floor", "at", {}) != []
-    assert coverage._check("k", "floor", "//measure/floors:wiring_floor", "at", {}) == []
+def test_a_floor_pointer_is_a_kernels_floor_next_to_it():
+    assert coverage.measured("//csrc/fsla/src/carry_plan:floor", "floor")  # the planning launch's (kernel_measurements)
+    assert not coverage.measured("//csrc/fsla/src/carry_plan:bound", "floor")
+    assert not coverage.measured("//csrc/fsla/src/common:floor", "floor")    # a package that declares no measurements
+    assert not coverage.measured("//measure/floors:carry_plan_floor", "floor")
+    assert coverage._check("k", "floor", "//csrc/fsla/src/carry_plan:floor", "at", {}) == []
+    assert coverage._check("k", "floor", "//csrc/fsla/src/common:floor", "at", {}) != []
 
 
 def test_every_sanitizer_row_the_declaration_names_launches_a_real_test():
@@ -93,13 +93,12 @@ def test_the_clock_gates_stamped_kernels_are_the_declarations_stamped_kernels():
     assert pointed == set(coverage.stamped_kernels())
 
 
-def test_a_runs_pointer_is_a_perf_cell_row_and_a_stored_pointer_its_records_label():
-    assert coverage.perf_row_exists("decode_step") and not coverage.perf_row_exists("renamed")
-    assert coverage._check("k", "runs", "//measure/floors:decode_step.perf_run", "at", {}) == []
-    assert coverage._check("k", "runs", "//measure/floors:renamed.perf_run", "at", {}) != []
-    assert coverage._check("k", "runs", "//measure/floors:decode_step", "at", {}) != []
-    assert coverage._check("k", "stored", "@fsla//measure/floors:decode_step.perf_run", "at", {}) == []
-    assert coverage._check("k", "stored", "//measure/floors:decode_step.perf_run", "at", {}) != []
+def test_a_time_pointer_is_a_kernels_time_and_a_stored_pointer_its_records_label():
+    assert coverage._check("k", "time", "//csrc/fsla/src/carry_plan:time", "at", {}) == []
+    assert coverage._check("k", "time", "//csrc/fsla/src/common:time", "at", {}) != []
+    assert coverage._check("k", "time", "//csrc/fsla/src/carry_plan", "at", {}) != []
+    assert coverage._check("k", "stored", "@fsla//csrc/fsla/src/carry_plan:time", "at", {}) == []
+    assert coverage._check("k", "stored", "//csrc/fsla/src/carry_plan:time", "at", {}) != []
 
 
 def test_an_owed_obligation_whose_artifact_exists_is_stale_and_a_finding():

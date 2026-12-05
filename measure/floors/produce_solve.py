@@ -326,7 +326,7 @@ def job_passes(cell: dict) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cell", type=Path, required=True,
-                    help="a layer cell's facts, JSON (a kernel_floor's `<name>.cell.json`)")
+                    help="a layer cell's facts, JSON (`//measure/floors:produce_cell`'s `produce.cell.json`)")
     ap.add_argument("--out", type=Path, required=True, help="the passes, JSON: the cell and its entmax jobs' passes")
     a = ap.parse_args()
     cell = json.loads(a.cell.read_text())

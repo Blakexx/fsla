@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": ".claude/hooks/graph_only.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": ".claude/hooks/repo_hooks.py"}
-{"pinned_at": "02e1e162ed0a", "reviewed": true, "sha256": "6164bdeed73f5ba7", "target": "docs/guides/build-graph.md#front-door"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "009b72be4e1f237d", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "540d5913e44a1cf3", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "d98cf5a01638220d", "target": "docs/guides/setup.md#the-devices"}
 {"pinned_at": "e62e47799816", "reviewed": true, "sha256": "d1ed594936f9304d", "target": "docs/guides/tools/dev.md#action-hooks"}

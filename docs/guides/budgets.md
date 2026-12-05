@@ -41,9 +41,9 @@ phase it composes is at its floor, sparse and dense.
 
 ## Checking it
 
-A floor row's REGIONS attribute a launch's executed instructions and stall samples to the kernel's components
-([floors](floors.md#regions): warpline groups the profiler's SourceCounters of each launch by the library's line listing
-into the regions file beside the kernel), so a miss is a component and a form rather than a total; the library builds
+A kernel's REGIONS attribute a launch's executed instructions and stall samples to its components (its `:inspect`,
+[floors](floors.md#a-kernels-measurements): warpline groups the profiler's SourceCounters of each launch by the library's line
+listing into the regions file beside the kernel), so a miss is a component and a form rather than a total; the library builds
 carry `-lineinfo`, and an inlined helper's instructions land on its own file's lines. Every entry is classified: (a) inherent, the design's own cost near its floor; (b) the mechanism right
 and its implementation above its floor -- fix to the floor; (c) work the cell does not need. Instruction counts never
 stand alone: time, IPC and stall reasons go beside them ([measuring](measuring.md)). Every run prints warpline's

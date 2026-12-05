@@ -43,7 +43,7 @@ is its target's ([`measurement.md`](../measurement.md#instruments)).
 |---|---|---|---|
 | [`life_ranges.py`](life_ranges.md) | peak LIVE registers per source region, beside ptxas's allocation: warpline's pressure, this tree's regions | a person | `--json` |
 | `source_functions.py` | each kernel source line's enclosing function, struct or method, and the inline-chain helpers `life_ranges.py` attributes registers by | `life_ranges.py` | — |
-| [`budgets.md`](../budgets.md) | the budget's method: an instruction budget by class, per MMA; a kernel's budget file is `tools/budgets/<kernel>.json` | a floor row's regions ([`floors.md`](../floors.md#regions)) | — |
+| [`budgets.md`](../budgets.md) | the budget's method: an instruction budget by class, per MMA; a kernel's budget file is `tools/budgets/<kernel>.json` | a kernel's `:inspect` regions ([`floors.md`](../floors.md#a-kernels-measurements)) | — |
 | [`bank_model.py`](../bank-conflicts.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |
 
 ## The oracle's own gates
@@ -56,8 +56,8 @@ is its target's ([`measurement.md`](../measurement.md#instruments)).
 
 | tool | what it is | called by | writes |
 |---|---|---|---|
-| [`bazel/floor.bzl`](../floors.md) | the floor gate (§28): a kernel's work function on its perf cell priced by warpline's floor at the card's rates into the floor and each profiled counter's band, the bound written by a build action and judged by warpline over its stamped and profiled run manifests, a library kernel's read from its row's newest stored sample (`stored_runs`) | `kernel_floor` in `measure/floors/BUILD.bazel`, a kernel each; `//measure/floors:floor`, under the gate | `<name>_bound.json` |
-| [`bazel/perf_run.bzl`](../floors.md#the-runs) | a perf-cell row: a library kernel's perf-cell runs as pieces, each a device action routed by its needs (sm_90a, the device, its counters and its clock held by the worker) and cached on its own, assembled into a sample directory the store step stores | `perf_run` in `measure/floors/BUILD.bazel` (`bazel build //measure/floors:<name>.perf_run.store`) | the sample directory `<name>.perf_run` (the runs' manifests and records, both builds' static manifests beside them, each piece's box), stored at its label |
+| [`bazel/floor.bzl`](../floors.md) | the floor gate (§28): a kernel's stored `:time` (its newest stored sample, `stored_time`) against warpline's floor of its work function at the time's clock, within the project's factor and not under it (`kernel_time_floor`) | `kernel_measurements` next to each kernel (`bazel/measurements.bzl`): its `:floor`, under the gate | `floor.time.json`, `floor.cell.json` |
+| [`bazel/measurements.bzl`](../floors.md#a-kernels-measurements) | a kernel's measurements next to it: `:time` and `:inspect` a target a clock, and `:floor` | `kernel_measurements` in `csrc/fsla/src/<kernel>/BUILD.bazel` | `:time`'s printed times (`.store` stores them), `:inspect`'s session directory |
 
 `tools/lint/` is its own family with its own page ([`lint.md`](lint.md)): the ratchets, the standards lint and their
 baselines, and the coverage declaration `tools/coverage.json` ([`coverage.md`](coverage.md)).

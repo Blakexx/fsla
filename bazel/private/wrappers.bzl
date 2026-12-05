@@ -98,7 +98,7 @@ def results_store(name, **kwargs):
 
 def workspace_stamp(name):
     """The workspace's stamp as `<name>.stamp.json`: the commit a program run by `bazel run` stores what it measured
-    against (a perf-cell row's sample, bazel/perf_run.bzl)."""
+    against."""
     _workspace_stamp(name = name, python = Label("@fsla_env//:python"))
 
 def tree_part(parts = {}):

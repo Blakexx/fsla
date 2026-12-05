@@ -5,7 +5,7 @@ and run (`ratify.bzl`), the wheels (`wheels.bzl`), the committed files (`committ
 (`dev.bzl`), the unit lints and the compile database (`lints.bzl`, docs/guides/build-graph.md#checks), the full contract
 and the stamped variant (`contract.bzl`) and fsla-devtools' rules bound to this workspace (`wrappers.bzl`: the checks, the tiers, the timing
 entries and sessions, the instruments and the records' stores, docs/guides/measurement.md). The CUDA rule (`cuda.bzl`), the arm
-families (`arms.bzl`), the floor (`floor.bzl`) and the perf-cell row (`perf_run.bzl`) are their own files beside this one."""
+families (`arms.bzl`), the floor (`floor.bzl`) and a kernel's measurements (`measurements.bzl`) are their own files beside this one."""
 
 load("//bazel/private:committed.bzl", _committed_file = "committed_file", _lock_update = "lock_update")
 load("//bazel/private:common.bzl", _warpline_root = "warpline_root")

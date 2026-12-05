@@ -11,8 +11,8 @@ the wiring. The rules are [`rules/kernels/process.md`](../rules/kernels/process.
 
 A composed kernel is read by its TIMELINE -- each warp's instructions on its multiprocessor's clock, what each waits on
 and what releases it, the roles beside one another -- stepped through like a debugger. It is warpline's trace: each
-warp's stamps through the kernel's tracer, compiled in by the stamped variant alone, recorded by the kernel's perf-cell
-row's stamped run and read with warpline's `path`, `window` and `rates`. A floor is quoted from warpline's floor of the
+warp's stamps through the kernel's tracer, compiled in by the stamped variant alone, recorded by the kernel's `:inspect`
+stamped runs and read with warpline's `path`, `window` and `rates`. A floor is quoted from warpline's floor of the
 kernel's declared work ([floors](floors.md)); a per-unit bound says what no form can beat, not what a form reaches.
 
 ## 1. Stamp, behind the compile switch
@@ -41,11 +41,12 @@ region where its stamps are.
 
 ## 4. The stamped device run, against its floor
 
-The device row is the kernel's PERF-CELL ROW ([floors](floors.md#the-runs)): `bazel build
-//measure/floors:<row>.perf_run.store` measures the shipped build profiled, its plain twin's times and the stamped
-variant's run on a platform its needs route it to, and stores them; `python -m warpline summary` reads a stamped launch's
-record. The row is read against the kernel's FLOOR BAND: warpline's floor of the kernel's work function over the region
-its budget line names (`kernel_floor`), at the run's clock.
+The device runs are the kernel's measurements next to it ([floors](floors.md#a-kernels-measurements)): `bazel build
+//csrc/fsla/src/<kernel>:time` times it (each call's GPU time and its kernels' windows; `:time.store` stores the time),
+`bazel build //csrc/fsla/src/<kernel>:inspect` runs the shipped build profiled and the stamped variant, the call's reps back
+to back, overlapped into one view, on a platform its needs route it to; `python -m warpline summary` reads a stamped launch's
+record. The time is read against the kernel's FLOOR: warpline's floor of the kernel's work function at the time's clock
+(`:floor`, `kernel_time_floor`).
 
 ## 5. Hill climb
 

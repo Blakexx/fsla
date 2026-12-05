@@ -1,48 +1,31 @@
-"""THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl, docs/guides/floors.md): every kernel's work function
-(`<name>_work.py`, `work(cell)`: a cell's facts to its `warpline-work/1` work) and its `kernel_floor` on its perf cell live here, and
-`:floor`, every test of this package, is under the gate (`bazel test --config=gate //...`); `tools/coverage.json`'s `floor` obligation points at a kernel's
-`//measure/floors:<name>_floor`, or says why it has none.
+"""THE WORK FUNCTIONS (docs/specs/kernels/work-function.md, docs/guides/floors.md#a-kernels-measurements): every kernel's
+`<name>_work.py`, `work(cell)`: a cell's facts to its `warpline-work/1` work, which warpline's floor prices. A kernel's `:floor`
+next to it (bazel/measurements.bzl's `kernel_measurements`) names its work function here (`<stem>_work:work`); the producer's
+solve passes (`produce_solve.py`) are written on its design cell by `:produce_passes`."""
 
-`wiring` is the gate's own test: a kernel of the test's (`wiring_work.py`, 1 MiB from HBM a token of its cell) at a test card's
-rates, its bound written by the build action and judged over a stamped run inside the line and a profiled run whose counters are
-the work's; `tests/unit/test_floor_gate.py` holds the macro's arguments, the work functions, and that a run over the line, under the
-floor, or counting work the function does not declare is refused."""
-
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_python//python:defs.bzl", "py_library")
-load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
-load("//bazel:floor.bzl", "CARD", "kernel_floor")
-load("//bazel:perf_run.bzl", "perf_run", "perf_run_inputs_test")
+load("//bazel:defs.bzl", "tree_part")
+load("//bazel:floor.bzl", "cell_facts")
 load("@fsla_env//:flags.bzl", "VENV")
 
-#: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()
 
-#: the files the unit tests read of the work functions, the wiring gate's records and the coverage
 exports_files(
     [
         "BUILD.bazel",
         "carry_plan_work.py",
         "carry_work.py",
-        "coverage.json",
         "decode_step_work.py",
         "intra_work.py",
         "prefill_work.py",
         "produce_solve.py",
         "produce_work.py",
         "readout_work.py",
-        "wiring.over.run.manifest.json",
-        "wiring.profiled.run.manifest.json",
-        "wiring.rates.json",
-        "wiring.run.manifest.json",
-        "wiring_work.py",
     ],
     visibility = ["//tests/unit:__pkg__"],
 )
 
-#: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
-#: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`),
-#: the planning launch's and decode's read their budgets' lines (tools/budgets/carry_plan.json, decode.json), decode's its grid's card
-#: from the planner's host tool, and the producer's its solve's passes on its floor's cell (`produce_passes`)
 py_library(
     name = "works",
     srcs = glob(["*_work.py"]),
@@ -56,43 +39,13 @@ py_library(
     visibility = ["//visibility:public"],
 )
 
-#: every floor gate of this package: the gate's (`--config=gate //...`)
-test_suite(name = "floor")
-
-kernel_floor(
-    name = "wiring",
-    size = "small",
-    cell = "carry-alt-k4-16x16-T64",
-    rates = "wiring.rates.json",
-    runs = [
-        "wiring.run.manifest.json",
-        "wiring.profiled.run.manifest.json",
-    ],
+#: the producer's design cell's facts, which its solve passes are written on
+write_file(
+    name = "produce_cell",
+    out = "produce.cell.json",
+    content = [json.encode(cell_facts("layer-alt-entmax1.5-256x256-T65536-h4"))],
 )
 
-#: THE LIBRARY'S KERNELS' GATES, each on its perf cell at the H100's shipped rates, over its STAMPED run's manifest (the stamped
-#: variant, `//:library_stamped`: `<name>.stamped.run.manifest.json`, the time) and its PROFILED run's (the shipped build:
-#: `<name>.profiled.run.manifest.json`, the counters), both made by one perf-cell row on the card (`perf_run`, below) and read from
-#: the NEWEST STORED SAMPLE of the row's record in the pinned data (`kernel_floor`'s `row`: bazel/floor.bzl's `stored_runs`), so a
-#: gate judges what the store holds and never reruns the GPU. They are OWED (one H100 hold): the pinned data holds no sample of a
-#: row yet, so each gate is `manual` -- out of `:floor` and the gate until its row's sample is stored and the data pin holds it
-#: (tools/coverage.json's `stored` and `floor` rows). Its bound builds now: `bazel build //measure/floors:<name>_bound`.
-H100 = CARD
-
-#: the decode step on its perf cell (the decode cell of (256, 256), four write heads, the alternation at k4, from a carried
-#: state), its one launch a call from the step's row: its work is the state's pages and the operands' bytes (decode_step_work.py)
-kernel_floor(
-    name = "decode_step",
-    size = "small",
-    cell = "decode-alt-k4-256x256-carried-h4",
-    kernel = "decode_step_kernel",
-    rates = H100,
-    row = "decode_step",
-    tags = ["manual"],
-)
-
-#: THE PRODUCER'S SOLVE PASSES on its floor's cell: the host's model of its solve (produce_solve.py) on the cell's logits, on the
-#: environment's interpreter (numpy, torch), which the work function reads beside itself in the floor's action (no numpy there)
 genrule(
     name = "produce_passes",
     srcs = [
@@ -104,175 +57,3 @@ genrule(
     cmd = "$(execpath %s) $(execpath produce_solve.py) --cell $(execpath :produce_cell) --out $@" % VENV,
     tools = [VENV],
 )
-
-#: the producer on its design cell, its one launch a call from the producer's row
-kernel_floor(
-    name = "produce",
-    size = "small",
-    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
-    kernel = "produce_kernel",
-    rates = H100,
-    row = "produce",
-    tags = ["manual"],
-)
-
-#: the carry and its planning launch on the long alternating carry cell, each kernel's first launch of a call from its own row (the
-#: carry's row launches both): their work is the carve's C++ on the cell (carry_work.py, carry_plan_work.py), the planning
-#: launch's instructions its budget's lines (tools/budgets/carry_plan.json)
-[kernel_floor(
-    name = name,
-    size = "small",
-    cell = "carry-alt-k4-256x256-T65536",
-    kernel = kernel,
-    rates = H100,
-    row = name,
-    tags = ["manual"],
-) for name, kernel in [
-    ("carry", "carry_cta_kernel"),
-    ("carry_plan", "carry_plan_kernel"),
-]]
-
-#: the workspace's stamp: the commit a perf-cell row's sample is stored against (bazel/perf_run.bzl's `perf_run`, `:stamp`)
-workspace_stamp(name = "stamp")
-
-#: THE PERF-CELL ROWS: `bazel build //measure/floors:<row>.perf_run.store` runs a row on a platform its needs route it to and stores
-#: its sample at the row's label (docs/guides/floors.md#the-runs): its runs, a run manifest a launch, and the static
-#: manifests of both builds beside them, which the gates above read once the data pin holds it.
-#: - decode's step on its perf cell (a decode cell of (256, 256), four write heads, the alternation at k4, from a carried state),
-#:   its metrics those its floor expects (decode_step_work.py)
-perf_run(
-    name = "decode_step",
-    arm = "decode_step",
-    cell = "decode-alt-k4-256x256-carried-h4",
-)
-
-#: - THE 8-AGAINST-16-WARPS COMPARISON (decode.md#the-launch): decode's step at `G` 1 and `G` 4 on the perf cell's geometry, each a row that
-#:   runs the shipped build (16 warps) and the measurement-only eight-warps build (`--//:decode_eight_warps`, plain and stamped) in
-#:   one session, the twins' times interleaved; the shipped sample is stored at the row's label, the eight-warps sample beside it at
-#:   `<label>.decode_eight_warps`. `bazel build //measure/floors:decode_step_g1.perf_run.store` and `...decode_step_g4...`
-[perf_run(
-    name = name,
-    arm = "decode_step",
-    cell = cell,
-    variants = ["decode_eight_warps"],
-) for name, cell in [
-    ("decode_step_g1", "decode-alt-k4-256x256-carried-h4"),
-    ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
-]]
-
-#: - THE DECODE STALL CENSUS (T358): the step at `G` 1 and `G` 4 on the perf geometry, its profiled run collecting beside the floor's
-#:   metrics the profiler's source counters (each SASS line's stall samples by reason, `profiled/source.0.csv`) and warp-state
-#:   statistics: which instruction a warp waits on, and why; its stamped run each warp's waits and items. `bazel build
-#:   //measure/floors:decode_step_stalls.perf_run.store` (stored at its own label, which no floor gate reads)
-[perf_run(
-    name = name,
-    arm = "decode_step",
-    cell = cell,
-    sections = ["SourceCounters", "WarpStateStats"],
-) for name, cell in [
-    ("decode_step_stalls", "decode-alt-k4-256x256-carried-h4"),
-    ("decode_step_g4_stalls", "decode-alt-k4-256x256-q4-carried-h4"),
-]]
-
-#: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
-#:   live digits a side, 64K tokens), its metrics those the carry's floor expects (its warpgroup steps among them)
-perf_run(
-    name = "carry",
-    arm = "carry",
-    cell = "carry-alt-k4-256x256-T65536",
-    work = "carry",
-)
-
-#: - THE CARRY'S STALL CENSUS: the carry's row with its profiled run collecting beside the floor's metrics the profiler's source counters (each
-#:   SASS line's stall samples by reason, a source page a launch) and warp-state statistics; its stamped run is the carry row's, each role's
-#:   waits and regions a window. `bazel build //measure/floors:carry_stalls.perf_run.store` (stored at its own label, which no floor gate reads)
-perf_run(
-    name = "carry_stalls",
-    arm = "carry",
-    cell = "carry-alt-k4-256x256-T65536",
-    sections = ["SourceCounters", "WarpStateStats"],
-    work = "carry",
-)
-
-#: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`), its metrics those its floor
-#:   expects (produce_work.py)
-perf_run(
-    name = "produce",
-    arm = "produce",
-    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
-)
-
-#: - THE PRODUCER'S STALL CENSUS (T363): its one launch at its design cell, its profiled run collecting beside the floor's metrics the
-#:   profiler's source counters (each SASS line's stall samples by reason) and warp-state statistics, its stamped run each warp's
-#:   waits and arrivals beside its phases; stored at its own label, which no floor gate reads
-#:   (`bazel build //measure/floors:produce_stalls.perf_run.store`)
-perf_run(
-    name = "produce_stalls",
-    arm = "produce",
-    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
-    sections = ["SourceCounters", "WarpStateStats"],
-)
-
-#: - THE PRODUCER'S RING CELLS: the same launch at hidden 256 and 128 (a job's stages the H100's whole ring, or half of it), each at
-#:   flat and sharp routing (logit gain 1 and 16: the solve's passes), warpline's standard counters: its work function's passes are
-#:   its design cell's alone (produce_work.py)
-[perf_run(
-    name = name,
-    arm = "produce",
-    cell = cell,
-    standard = True,
-) for name, cell in [
-    ("produce_g16", "layer-alt-entmax1.5-256x256-T65536-h4-g16"),
-    ("produce_dv32", "layer-alt-entmax1.5-256x256-T65536-dv32-h4"),
-    ("produce_dv32_g16", "layer-alt-entmax1.5-256x256-T65536-dv32-h4-g16"),
-]]
-
-#: - the intra on the same cell, warpline's standard counters: the card holds no row of its integer step yet (intra_work.py)
-perf_run(
-    name = "intra",
-    arm = "intra",
-    cell = "carry-alt-k4-256x256-T65536",
-    standard = True,
-)
-
-#: - THE INTRA STALL CENSUS (T365): the intra alone on the same cell, its profiled run collecting beside warpline's standard counters the
-#:   profiler's source counters (each SASS line's stall samples by reason, `profiled/source.<i>.csv` of the intra's launch, after the
-#:   planes' fills) and warp-state statistics: which instruction its producer and consumer warps wait on, and why; stored at its own
-#:   label (`bazel build //measure/floors:intra_stalls.perf_run.store`)
-perf_run(
-    name = "intra_stalls",
-    arm = "intra",
-    cell = "carry-alt-k4-256x256-T65536",
-    standard = True,
-    sections = ["SourceCounters", "WarpStateStats"],
-)
-
-#: - the composed prefill on the same cell (`fsla.prefill`, stateless: the planning launch, the carry and the intra dependent on it), each
-#:   launch's stamps recorded on its own rows, warpline's standard counters: its work (prefill_work.py, the carry and the intra as two CTA
-#:   classes) prices the intra's integer step, which the card holds no row of yet
-perf_run(
-    name = "prefill",
-    arm = "prefill",
-    cell = "carry-alt-k4-256x256-T65536",
-    standard = True,
-)
-
-#: - the carry's planning launch on the same cell, its metrics those its floor expects, its samples grouped into its search and
-#:   its writers (csrc/fsla/src/carry_plan/carry_plan.regions.json)
-perf_run(
-    name = "carry_plan",
-    arm = "carry_plan",
-    cell = "carry-alt-k4-256x256-T65536",
-    work = "carry_plan",
-    sections = ["SourceCounters"],
-    regions = "//csrc/fsla/src/carry_plan:carry_plan.regions.json",
-)
-
-#: THE ROWS' ACTION CARRIES THE FLOOR STEP'S DATA (a platform runs the row with its inputs alone): warpline's pricing primitive, the producer's
-#: solve passes beside produce_work.py and the carry's planning budget -- each refused the first card session without them
-[perf_run_inputs_test(
-    name = row + "_inputs",
-    inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/budgets/decode.json", "tools/perf_run.py"],
-    row = ":%s.perf_run.profiled" % row,
-    size = "small",
-) for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]]

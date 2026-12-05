@@ -1,2 +1,3 @@
 {"python": "3.11"}
 {"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "357898a0146aa8e0", "target": "docs/specs/kernels/carry.md#the-stamps"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "", "target": "measure/inspect_task.py"}

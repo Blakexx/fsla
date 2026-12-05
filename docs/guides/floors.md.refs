@@ -1,11 +1,6 @@
 {"python": "3.11"}
-{"pinned_at": "a615613a78d7", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan/carry_work.h"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "", "target": "bazel/stored_time.py"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/measurement.md"}
-{"pinned_at": "02e1e162ed0a", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
-{"pinned_at": "c24f2ac9117b", "reviewed": true, "sha256": "", "target": "fsla_cu13/__init__.py"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "measure/floors"}
 {"pinned_at": "2d94cb1ce710", "reviewed": true, "sha256": "", "target": "measure/kernel_inspect.py"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tests/unit/test_floor_gate.py"}
-{"pinned_at": "c24f2ac9117b", "reviewed": true, "sha256": "", "target": "tests/unit/test_perf_run_tree.py"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/coverage.json::floor"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "", "target": "tools/coverage.json::time"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}

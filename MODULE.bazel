@@ -24,7 +24,7 @@ git_override(
 bazel_dep(name = "warpline", version = "0.1.0")
 git_override(
     module_name = "warpline",
-    commit = "7bcebcb79c41bdacecfe369e7d3950b231108eaf",
+    commit = "afdf2a37ac9e8adbe973a2dec1e38e5392d9b568",
     remote = "https://github.com/fsla-org/warpline.git",
 )
 
@@ -58,7 +58,7 @@ environment.pinned(
     pin = "@fsla_devtools//pins:clang_tidy_pin.json",
 )
 #: THE KERNEL PROFILER, the pinned Nsight Compute: the CLI of its target directory and the files it runs with, an input of
-#: a perf-cell row's profiled run (bazel/perf_run.bzl), so a box profiles with the graph's own and never a machine's install
+#: a kernel's `:inspect` (bazel/measurements.bzl), so a box profiles with the graph's own and never a machine's install
 environment.pinned(
     name = "nsight_compute",
     build_file = "//bazel:nsight_compute.BUILD",

@@ -3,7 +3,8 @@
 """A KERNEL SOURCE'S FUNCTIONS: each line's enclosing definition (a `__device__` / `__host__` / `constexpr` function, a
 `__global__` kernel, a `struct` and its methods), read from the source text, and the inline-chain helpers that name the
 function an instruction belongs to. `tools/life_ranges.py` attributes its register life ranges by them. A profile's samples
-are grouped by warpline (`warpline regions`, a kernel's `warpline-regions/1` file: docs/guides/floors.md#regions), not here.
+are grouped by warpline (`warpline regions`, a kernel's `warpline-regions/1` file:
+docs/guides/floors.md#a-kernels-measurements), not here.
 """
 from __future__ import annotations
 

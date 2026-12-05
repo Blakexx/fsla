@@ -25,9 +25,10 @@ TOOLS = {
     "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
     "nvdisasm": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
     "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
-    "ncu": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row: its profiled run, a device action)",
-    "nsys": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row, a device action) or `bazel build "
-            "//measure:session_entmax` (a declared timing)",
+    "ncu": "`bazel build //csrc/fsla/src/<kernel>:inspect` (a kernel's inspection: its profiled and stamped runs, a device "
+           "action)",
+    "nsys": "`bazel build //csrc/fsla/src/<kernel>:time` (a kernel's timing: each call's kernels' windows, a device "
+            "action) or `bazel build //csrc/fsla/src/<kernel>:inspect` (its profiled and stamped runs)",
     "compute-sanitizer": "`bazel test //tests:sanitizer` (the sanitizer lane, which passes the pinned toolkit's own)",
     "cmake": "`bazel run //:library` (the graph builds the extension)",
     "make": "`bazel run //:library` (the graph builds the extension)",

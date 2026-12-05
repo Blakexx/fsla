@@ -39,8 +39,8 @@ CHECKOUT = Path(os.path.abspath(__file__)).parents[1]
 
 def timed(cell, params):
     """A TIMING ENTRY'S EXECUTOR: the arm `params["arm"]` names, on the cell; a cell this tree runs no such arm on is
-    refused, naming the arms it runs there. `params["stamped"]`, true only in a perf-cell run's stamped task
-    (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it.
+    refused, naming the arms it runs there. `params["stamped"]`, true only in an inspection's stamped task
+    (`measure/inspect_task.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it.
     `params["decode_eight_warps"]`, true only in the 8-against-16-warps comparison's entries, asks for decode's
     measurement-only eight-warps build (`--//:decode_eight_warps`) the same way."""
     offered = arms(cell, stamped=bool(params.get("stamped", False)),

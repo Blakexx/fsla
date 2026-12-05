@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "b8dfd0eaf0b4ab53", "target": "docs/guides/building.md#wheels"}
-{"pinned_at": "4f248003a41c", "reviewed": true, "sha256": "ac69c664d5e3219f", "target": "docs/specs/kernels/decode.md#the-launch"}
+{"pinned_at": "f9824192fb66", "reviewed": true, "sha256": "87a85cc293741621", "target": "docs/specs/kernels/decode.md#the-launch"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla_cu13"}

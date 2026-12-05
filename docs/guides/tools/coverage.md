@@ -16,11 +16,11 @@ met:
 | `sanitizer` | a row of `tools/sanitize_oracle.py`'s family table, present, whose test launches the kernel |
 | `budget` | a budget line in the kernel's budget file (`docs/rules/kernels/development-order.md`) |
 | `phases` | a phase ledger the kernel books, and the test or tool that reads it (§22) |
-| `manifest` | the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation, `//:static_manifest` ([`sass_gate.md`](../ptxas-signatures.md): the kernel a presence of the declarations, so a refusal fails `//:library`); every perf-cell row takes it as an input and stores it beside its run manifests. Never owed |
+| `manifest` | the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation, `//:static_manifest` ([`sass_gate.md`](../ptxas-signatures.md): the kernel a presence of the declarations, so a refusal fails `//:library`) |
 | `stamps` | the kernel's coarse marks behind the compile-time switch, `//:library_stamped` ([`measurement/stamps.md`](../../specs/measurement/stamps.md)): its place in the stamped variant's clock gate (`STAMPED_KERNELS`, the source's kernels that stamp both launch edges and bind their rows), which requires both clocks in it; the shipped build's clock gate refuses any. Never owed |
-| `runs` | the kernel's PERF-CELL ROW, `//measure/floors:<row>.perf_run`: a `perf_run` of `measure/floors/BUILD.bazel`, its stamped and profiled runs' manifests on a central cell, the static manifests beside them, its stamped records read by warpline's readers ([`floor.md`](../floors.md#the-runs)) |
-| `stored` | the row's sample STORED at its producing target's label and held by the pinned data, `@fsla//measure/floors:<row>.perf_run`, the record the floor gate reads ([`floor.md`](../floors.md#the-stored-record)) |
-| `floor` | the kernel's floor gate on its perf cell, `//measure/floors:<name>_floor`: a `kernel_floor` of `measure/floors/BUILD.bazel` (§28, [`floor.md`](../floors.md)), the run-time checkers over the stored record's run manifests |
+| `time` | the kernel's `:time` next to it, `//csrc/fsla/src/<kernel>:time`: a `kernel_measurements` of its source package (bazel/measurements.bzl, [`floors.md`](../floors.md#a-kernels-measurements)), each call's host time, GPU time and breakdown |
+| `stored` | its `:time` STORED at its label and held by the pinned data, `@fsla//csrc/fsla/src/<kernel>:time`, the record its `:floor` reads ([`floors.md`](../floors.md#the-stored-record)) |
+| `floor` | the kernel's floor gate next to it, `//csrc/fsla/src/<kernel>:floor`: its stored GPU time against warpline's floor of its work function (§28, [`floors.md`](../floors.md)) |
 | `unit` | a unit test of the kernel's components or planner, a `tests/unit` file or `file::test` (docs/rules/kernels/testing.md) |
 | `integration` | a test of the kernel inside its layer, under `tests/integration`; the carry, the planning launch and the intra owe it to the prefill's composition |
 | `first_run` | `//tests:<tier>`, the `pytest_tier` whose Bazel kill timeout bounds the kernel's first device run (docs/rules/testing/first-run.md); owed until the kernel has run on a device |
@@ -29,9 +29,8 @@ met:
 An `owed` entry whose artifact exists (a sanitizer row of the kernel's family that launches a real test, its budget file, a unit or integration
 test file named for its family) is stale and a finding: the entry is replaced by the pointer, or says what the artifact lacks.
 
-A value is a POINTER (a file, or `file::test`, whose `def` must exist; a sanitizer row name; for `floor`, the gate's test,
-whose `kernel_floor(name = "<name>"` call must be in `measure/floors/BUILD.bazel`; for `runs` and `stored`, a row whose
-`perf_run(name = "<row>"` call is there; for `manifest` and `stamps`, the root package's target), `{"exempt": reason}` -- a
+A value is a POINTER (a file, or `file::test`, whose `def` must exist; a sanitizer row name; for `time`, `stored` and `floor`, a
+target of a source package whose BUILD.bazel calls `kernel_measurements`; for `manifest` and `stamps`, the root package's target), `{"exempt": reason}` -- a
 stamp kernel has no budget -- or `{"owed": reason}`.
 
 <a id="warpline-setup"></a>**The warpline setup is five of them** (Blake, 2026-11-29: "each kernel, not just lab kernels, should
@@ -45,7 +44,7 @@ three that need a device are owed until a card has run and the data pin holds th
 
 One finding per UNDECLARED gap: a kernel the declaration does not name (at the kernel's own `file:line`), a declared
 kernel the source no longer defines, an obligation left blank, a pointer that resolves to nothing -- a deleted test,
-a renamed test in a sanitizer row, a budget file that is gone, a perf-cell row that is not declared --, an `owed` entry of a
+a renamed test in a sanitizer row, a budget file that is gone, a kernel's measurements that are not declared --, an `owed` entry of a
 `NEVER_OWED` obligation, a `stamps` pointer whose kernel is not in the clock gate's `STAMPED_KERNELS`, and a kernel of that
 list the declaration does not point at the stamped variant. `tools/lint/ratchet.py coverage` gates them, so a new kernel fails the gate until it is declared and a
 pointer that breaks fails it. OWED entries are the backlog: printed with their reasons and counted, never findings,
