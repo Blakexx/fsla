@@ -1,0 +1,13 @@
+{
+  "format": "warpline-regions/1",
+  "regions": {
+    "search": [
+      "carry_plan/carry_plan_kernel.cuh:128-641",
+      "plan/carry_work.h",
+      "plan/carry_plan.h"
+    ],
+    "writers": [
+      "carry_plan/carry_plan_kernel.cuh:642-927"
+    ]
+  }
+}

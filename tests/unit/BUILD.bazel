@@ -865,7 +865,7 @@ cpu_test(
         "//tools:checked.py",
         "//tools:dev_config.py",
         "//tools:life_ranges.py",
-        "//tools:region_ledger.py",
+        "//tools:source_functions.py",
         "@warpline//:checker",
         "@warpline//:facts",
         "@warpline//:facts_files",
@@ -1346,20 +1346,12 @@ cpu_test(
 )
 
 cpu_test(
-    name = "test_region_ledger",
+    name = "test_source_functions",
     data = [
-        "@warpline//:checker",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:recorder",
-        "@warpline//:shared",
-        "@warpline//:warpline/_pricing.so",
         "//:pyproject.toml",
-        "//csrc/fsla/src/common/atoms:sources",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
-        "//tools:checked.py",
-        "//tools:region_ledger.py",
+        "//tools:source_functions.py",
     ],
 )
 
@@ -1910,7 +1902,7 @@ test_suite(
         ":test_ratify_argv",
         ":test_ratify_graph",
         ":test_readout",
-        ":test_region_ledger",
+        ":test_source_functions",
         ":test_requires_kernel",
         ":test_routing_types",
         ":test_sanitize_oracle",

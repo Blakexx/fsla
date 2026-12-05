@@ -257,12 +257,15 @@ perf_run(
     standard = True,
 )
 
-#: - the carry's planning launch on the same cell, its metrics those its floor expects
+#: - the carry's planning launch on the same cell, its metrics those its floor expects, its samples grouped into its search and
+#:   its writers (csrc/fsla/src/carry_plan/carry_plan.regions.json)
 perf_run(
     name = "carry_plan",
     arm = "carry_plan",
     cell = "carry-alt-k4-256x256-T65536",
     work = "carry_plan",
+    sections = ["SourceCounters"],
+    regions = "//csrc/fsla/src/carry_plan:carry_plan.regions.json",
 )
 
 #: THE ROWS' ACTION CARRIES THE FLOOR STEP'S DATA (a platform runs the row with its inputs alone): warpline's pricing primitive, the producer's

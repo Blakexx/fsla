@@ -128,11 +128,13 @@ def test_each_task_of_a_row_runs_the_library_its_task_needs(row, tmp_path):
 
 def test_the_stall_census_rows_hand_their_sections_to_the_run_and_only_they_do():
     """THE STALL CENSUS (decode's step at G 1 and G 4, the producer, the carry, the intra): its rows' argv names the profiler
-    sections (`--section`) the profiled run collects beside the floor's metrics; every other row's names none, so its stored
-    sample's profiled run is the floor's counters alone."""
+    sections (`--section`) the profiled run collects beside the floor's metrics; a row with REGIONS
+    (docs/guides/floors.md#regions) names the source page they group, `SourceCounters`; every other row's names none, so its
+    stored sample's profiled run is the floor's counters alone."""
     for row, blob in manifests().items():
         sections = [a for flag, a in zip(blob["argv"], blob["argv"][1:]) if flag == "--section"]
-        want = ["SourceCounters", "WarpStateStats"] if row.endswith("_stalls") else []
+        grouped = "--regions" in blob["argv"]
+        want = ["SourceCounters", "WarpStateStats"] if row.endswith("_stalls") else ["SourceCounters"] if grouped else []
         assert sections == want, f"{row} names the sections {sections}, not {want}"
 
 

@@ -250,6 +250,9 @@ import csv, io, json, sys, tempfile
 from pathlib import Path
 from warpline import cli, command, manifest
 details, out = Path(sys.argv[1]), Path(sys.argv[2])
+#: the kernel's regions file and the library's line listing (`--regions`, `--lines`), or "-": a launch of the library's own
+#: kernels whose source page the profile holds (`source.<i>.csv` beside the details) gets its samples grouped into them
+regions, lines = (None if a == "-" else Path(a) for a in sys.argv[3:5])
 modules = command.available()
 with details.open(newline="") as page:
     rows = list(csv.reader(page))
@@ -265,7 +268,11 @@ for i, mine in enumerate(launches.values()):
     csv.writer(text, quoting=csv.QUOTE_ALL, lineterminator="\n").writerows([head, *mine])
     one = split / f"launch{i}.csv"
     one.write_text(text.getvalue())
-    made = cli.made_run_manifest(modules, {"--record": [], "--profile": [str(one)]}, mine[0][kernel_at], launch=0)
+    source = details.parent / f"source.{i}.csv"
+    grouped = regions is not None and source.exists() and "fsla::" in mine[0][kernel_at]
+    made = cli.made_run_manifest(modules, {"--record": [], "--profile": [str(one), *([str(source)] if grouped else [])]},
+                                 mine[0][kernel_at], launch=0,
+                                 regions=(str(regions), str(lines)) if grouped else (None, None))
     (out / f"launch{i}.run.manifest.json").write_text(manifest.dumps(made))
     done.append(mine[0][kernel_at])
     one.unlink()
@@ -274,13 +281,18 @@ print(json.dumps(done))
 """
 
 
-def write_manifests(profiled: Path, out: Path, env: dict) -> list[tuple[str, int, Path]]:
+def write_manifests(profiled: Path, out: Path, env: dict, regions: Path | None = None,
+                    lines: Path | None = None) -> list[tuple[str, int, Path]]:
     """Each launch a profiled run's details page (`profiled/details.csv`) holds written as its run manifest,
     `out/launch<i>.run.manifest.json`, in the order the launches ran (`_MANIFESTS`, under `env`, which names warpline):
-    `(kernel name, its ordinal among the kernel's launches in the order they ran, the file)`."""
+    `(kernel name, its ordinal among the kernel's launches in the order they ran, the file)`. With the kernel's `regions` and
+    the library's line listing `lines`, a library launch's manifest carries its samples grouped into the regions (warpline's
+    `regions` part, from the launch's source page)."""
     out.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run([sys.executable, "-c", _MANIFESTS, str(profiled / "details.csv"), str(out)], env=env,
-                          capture_output=True, text=True, check=True)
+    if (regions is None) != (lines is None):
+        raise SystemExit("perf_run: --regions and --lines are given together")
+    done = subprocess.run([sys.executable, "-c", _MANIFESTS, str(profiled / "details.csv"), str(out),
+                           str(regions or "-"), str(lines or "-")], env=env, capture_output=True, text=True, check=True)
     seen: Counter = Counter()
     written = []
     for i, kernel in enumerate(json.loads(done.stdout.strip().splitlines()[-1])):
@@ -355,9 +367,10 @@ def medians(spans: list[tuple[str, float]], reps: int) -> dict[str, float]:
 
 
 def _profiled(me: str, arm: str, cell: str, out: Path, chosen: list[str], variant: str | None,
-              library: str | None) -> list[tuple[str, int]] | int:
+              library: str | None, regions: Path | None = None,
+              lines: Path | None = None) -> list[tuple[str, int]] | int:
     """THE PROFILED RUN into `out/profiled`, a run manifest a launch: `[(kernel, ordinal)]` in the order they ran, or the
-    failing status."""
+    failing status; with `regions` and `lines`, each library launch's samples grouped into the kernel's regions."""
     env = _env(profiled=True, stamped=False, library=library)
     profiled = out / "profiled"
     #: the row's action needs `gpu_clock_lock`: its worker holds the clock, and the profiler leaves it as it is
@@ -367,7 +380,7 @@ def _profiled(me: str, arm: str, cell: str, out: Path, chosen: list[str], varian
     if subprocess.run(command, env=env).returncode:
         return 1
     try:
-        written = write_manifests(profiled, profiled, env)
+        written = write_manifests(profiled, profiled, env, regions, lines)
     except subprocess.CalledProcessError as e:
         return e.returncode
     for kernel, launch, path in written:
@@ -481,15 +494,18 @@ def _where(out: Path, name: str | None, variants: dict) -> Path:
 
 
 def profiled_piece(arm: str, cell: str, out: Path, rates: str, work: str | None, build: str | None, variants: dict,
-                   sections: list[str]) -> int:
+                   sections: list[str], regions: Path | None = None, lines: Path | None = None) -> int:
     """THE PROFILED PIECE of one build (`build`: None for the shipped build, else a variant's name) into `out`: its
     `profiled/` run, a run manifest a launch, and `profiled.launches.json`, the launches in the order they ran (`[kernel,
     ordinal]` each), which the timed piece places the stamped launches by. The metrics are the floor's of the work function
-    (`chosen_metrics`), and `sections` a stall census row's, beside them."""
+    (`chosen_metrics`), and `sections` a stall census row's, beside them. The shipped build's profile is grouped into the
+    kernel's `regions` by the library's line listing `lines` (the listing is the shipped library's: a variant's is not)."""
     out.mkdir(parents=True, exist_ok=True)
     me = str(Path(__file__).absolute())
     chosen = [*chosen_metrics(arm, cell, rates, work), *sections]
-    got = _profiled(me, arm, cell, out, chosen, build, _libraries(variants)[build][0])
+    shipped = build is None
+    got = _profiled(me, arm, cell, out, chosen, build, _libraries(variants)[build][0],
+                    regions if shipped else None, lines if shipped else None)
     if isinstance(got, int):
         return got
     (out / LAUNCHES).write_text(json.dumps(got) + "\n")
@@ -809,6 +825,8 @@ def piece(kind: str, arm: str, cell: str, out: Path, a) -> int:
         command += [x for s in a.section for x in ("--section", s)]
         if kind == "profiled":
             command += ["--build", a.build, "--ncu", str(Path(a.ncu).absolute())]
+            if a.regions:
+                command += ["--regions", str(tree / a.regions), "--lines", str(tree / a.lines)]
         else:
             for f in a.found:
                 name, _, path = f.partition("=")
@@ -825,7 +843,8 @@ def run_piece(kind: str, arm: str, cell: str, out: Path, a) -> int:
         build = None if a.build == "shipped" else a.build
         if build is not None and build not in variants:
             raise SystemExit(f"perf_run: no build variant {a.build!r} named (`--variant`)")
-        status = profiled_piece(arm, cell, out, a.rates, work, build, variants, a.section)
+        status = profiled_piece(arm, cell, out, a.rates, work, build, variants, a.section,
+                                Path(a.regions) if a.regions else None, Path(a.lines) if a.lines else None)
     else:
         found = {}
         for item in a.found:
@@ -929,6 +948,9 @@ def main() -> int:
     row.add_argument("--section", action="append", default=[],
                      help="a profiler section the profiled piece collects beside the floor's metrics (a stall census: "
                           "`SourceCounters`, `WarpStateStats`)")
+    row.add_argument("--regions", help="the kernel's regions file (`warpline-regions/1`) at its path in the tree: the shipped "
+                                       "build's profile grouped into them (needs `--section SourceCounters` and `--lines`)")
+    row.add_argument("--lines", help="the shipped library's line listing (`nvdisasm -g -c`) at its path in the tree")
     w = sub.add_parser("sample", parents=[row], help="the tree's CPU check, `--floor-only` or `--records-only`")
     w.add_argument("--out", type=Path, help="unused: the check writes nothing")
     w.add_argument("--floor-only", action="store_true",
@@ -953,6 +975,8 @@ def main() -> int:
     ra.add_argument("--ncu")
     ra.add_argument("--variant", action="append", default=[])
     ra.add_argument("--section", action="append", default=[])
+    ra.add_argument("--regions")
+    ra.add_argument("--lines")
     ra.add_argument("--build", default="shipped")
     ra.add_argument("--found", action="append", default=[])
     asm = sub.add_parser("assemble", parents=[row], help="a perf-cell row's sample, assembled from its pieces (no device)")

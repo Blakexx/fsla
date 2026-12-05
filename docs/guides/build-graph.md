@@ -53,7 +53,7 @@ exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
 - THE IN-KERNEL STAMP, THE CHECKER AND THE HARDWARE FACTS ARE WARPLINE'S MODULE: `MODULE.bazel` pins it at a public commit
   (`git_override`, the one pin of warpline). The library's SASS gate runs its checker (`warpline.checker`) for every hazard one of
   its rules computes; a tool that reads compiled code through it is a run target (bazel/defs.bzl's `checker_run`: `bazel run
-  //tools:life_ranges`, `region_ledger`, `sass_bodies`) handed the directory of the `warpline` Python package as
+  //tools:life_ranges`, `sass_bodies`) handed the directory of the `warpline` Python package as
   `FSLA_WARPLINE_PYTHON` (the CPU test tier and `unit_cuda` carry the same target as data). The stamp's headers
   (`@warpline//:stamp`) are the library's stamped variant's compile dependencies, compile-time only: the shipped build carries
   nothing of warpline. The front door

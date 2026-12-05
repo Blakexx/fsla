@@ -94,6 +94,16 @@ floor's counters alone. The decode step's census rows are `decode_step_stalls` a
 row), each stored at its own label (`bazel build //measure/floors:decode_step_stalls.perf_run.store`), which no floor gate reads:
 its stamped run is the stamped variant's, each warp's waits beside its phases.
 
+<a id="regions"></a>A ROW'S REGIONS are the breakdown of its kernel's time (`perf_run(..., sections = ["SourceCounters"], regions =
+"//csrc/fsla/src/<kernel>:<kernel>.regions.json")`): the kernel's regions file beside it (`warpline-regions/1`: each region a name
+and its source spans, a file or a file's line range) and the shipped library's line listing (`nvdisasm -g -c` of every `sm_90a`
+cubin the library embeds, built by the row's tree: `tools/toolchains.py lines`) are handed to the profiled piece, which has each
+library launch's run manifest carry warpline's `regions` part -- the launch's source page grouped into the regions, each with its
+share of the samples, its samples by stall reason, its executed instructions and its shared wavefronts (warpline's run-layer
+guide, "The breakdown"). An instruction no region names is `other`. A variant's profile is not grouped (its
+listing is not the shipped library's). The breakdown is the profiler's, on the plain build; the stamps are the timeline only
+([stamps](../specs/measurement/stamps.md)).
+
 EACH TASK IMPORTS ITS OWN LIBRARY: the tree holds the shipped build's `fsla_cu13`, so a task's own library (the stamped variant's,
 a build variant's) is placed first on its import path and `fsla_cu13/__init__.py` orders the package's directories by that path.
 `tests/unit/test_perf_run_tree.py` asks every row's every task, on a CPU (`perf_run.py sample --records-only`), which build
