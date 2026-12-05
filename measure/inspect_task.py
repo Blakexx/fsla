@@ -5,7 +5,7 @@ kernel's timing subject built on its cell as the timing entry builds it (`measur
 profiler's region and once inside it (`cudaProfilerStart`/`Stop`, the region `warpline run --profile` captures). The stamped
 variant runs on the stamped library (`--library`, put first on the import path): its rows bound before its first launch, and
 after the call each launch's record written where `warpline run --stamps` reads it (`fsla_trace_write`). The call runs
-`--reps` times back to back in the region (the session's `WARPLINE_REPS`), a stamped rep with its own rows and its own
+`--reps` times back to back in the region (the session's `reps`), a stamped rep with its own rows and its own
 record.
 
     inspect_task.py ARM CELL [--library DIR] [--stamped]
@@ -13,7 +13,6 @@ record.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from pathlib import Path
 
@@ -41,9 +40,8 @@ def main() -> int:
     ap.add_argument("cell")
     ap.add_argument("--library", type=Path, help="the library directory put first on the import path (the stamped build's)")
     ap.add_argument("--stamped", action="store_true", help="the stamped variant: rows bound, each launch's record written")
-    ap.add_argument("--reps", type=int, default=int(os.environ.get("WARPLINE_REPS", "1")),
-                    help="the call's repetitions inside the profiler's region, back to back (default: the session's, "
-                         "`WARPLINE_REPS`)")
+    ap.add_argument("--reps", type=int, default=1,
+                    help="the call's repetitions inside the profiler's region, back to back (the session's `reps`)")
     a = ap.parse_args()
     if a.library:
         sys.path.insert(0, str(a.library.absolute()))

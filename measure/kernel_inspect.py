@@ -27,8 +27,8 @@ from pathlib import Path
 
 #: the stamped library's directory in the tree (`//:library_stamped`'s layout)
 STAMPED = "library_stamped"
-#: what the plain variant's profile collects: the source page the regions group, and the time-sampled series; the profiler locks no
-#: clock of its own (`clock-control=none`): the clock is the card's own, or the one the router locked for the target
+#: what the plain variant's profile collects: the source page the regions group, and the time-sampled series; the profiler
+#: locks no clock of its own (`clock-control=none`): the clock is the card's own, or the one the router locked for the target
 PLAIN_PROFILE = "SourceCounters,WarpStateStats,PmSampling,clock-control=none"
 #: what every other variant's profile collects: its time-sampled series, overlaid with the plain one's
 SAMPLED = "PmSampling,clock-control=none"
@@ -40,7 +40,7 @@ def spec(arm: str, cell: str, kernel: str, regions: str, lines: str, reps: int =
     """The session's spec (`warpline-session/1`): the plain variant, its call run `reps` times back to back (its samples
     folded over every rep's segments, its regions read from the first launch), and the coarse-stamped variant's one call, whose
     record gives the segments and the phases."""
-    task = [sys.executable, "measure/inspect_task.py", arm, cell]
+    task = [sys.executable, "measure/inspect_task.py", arm, cell, "--reps", str(reps)]
     return {"format": "warpline-session/1", "kernel": kernel, "reps": reps, "variants": [
         {"name": "plain", "plain": True, "command": task, "profile": [PLAIN_PROFILE], "regions": regions, "lines": lines,
          "launch": 0},
